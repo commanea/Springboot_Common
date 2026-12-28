@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: giro-relay-agent
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 50MB
+  jackson:
+    deserialization:
+      # 금액의 소수점이 달라지지 않게 한다.
+      use-big-decimal-for-floats: true
+  http:
+    clients:
+      connect-timeout: 5s
+      # 파일을 올리는 시간까지 포함한다. 느린 회선에서 50MB를 보낼 수 있게 넉넉히 둔다.
+      read-timeout: 3m
+      redirects: dont-follow
+
+server:
+  # 인증을 붙이기 전에는 같은 PC의 요청만 받는다.
+  address: 127.0.0.1
+  port: 8080
+  tomcat:
+    # 한도를 넘은 요청도 끝까지 읽어야 클라이언트가 연결 끊김 대신 413 응답을 받는다.
+    max-swallow-size: 200MB
+    # .NET은 한글 파일 이름을 두 가지로 인코딩해 보내므로 기본값 512바이트로는 모자란다.
+    max-part-header-size: 8KB
+
+relay:
+  # stub: 외부로 보내지 않는 모의 송신, http: relay.http.url로 전송
+  sender: stub
+  # 클라이언트가 접속할 때 쓰는 호스트 이름. server.address를 바꾸면 함께 바꾼다.
+  allowed-hosts: 127.0.0.1, localhost

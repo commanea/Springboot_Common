@@ -16,6 +16,7 @@
 
     <!-- new-app이 새 프로젝트를 이 목록의 끝에 추가한다. -->
     <modules>
+        <module>giro-relay-agent</module>
     </modules>
 
     <dependencies>
