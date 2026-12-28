@@ -1,5 +1,0 @@
-// 다른 모듈이 가져다 쓰는 공통 모듈용 설정
-plugins {
-    id 'java-library'
-    id 'java-conventions'
-}

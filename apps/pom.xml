@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.commanea</groupId>
+        <artifactId>springboot-common</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <!-- apps 아래의 모든 스프링부트 프로젝트가 함께 쓰는 설정 -->
+    <artifactId>apps</artifactId>
+    <packaging>pom</packaging>
+
+    <!-- new-app이 새 프로젝트를 이 목록의 끝에 추가한다. -->
+    <modules>
+    </modules>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.github.commanea</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

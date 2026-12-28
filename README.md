@@ -4,43 +4,45 @@
 
 - 자바 17
 - 스프링부트 4.2
-- Gradle (함께 들어 있는 `gradlew`를 쓰므로 따로 설치하지 않아도 됩니다)
+- Maven (함께 들어 있는 `mvnw`를 쓰므로 따로 설치하지 않아도 됩니다)
 
 ## 구조
 
 ```
 common      모든 프로젝트가 함께 쓰는 공통 모듈
 apps        스프링부트 프로젝트를 하나씩 두는 폴더
-buildSrc    공통 빌드 설정과 새 프로젝트 템플릿
-gradle      Gradle Wrapper와 버전 목록(libs.versions.toml)
+tools       새 프로젝트를 만드는 도구와 템플릿
+pom.xml     모든 모듈의 공통 빌드 설정
 ```
 
 ## 새 프로젝트 추가
 
 ```bash
-./gradlew newApp --name=my-shop --port=8081
+./new-app my-shop 8081
 ```
 
-Windows 명령 프롬프트에서는 `./gradlew` 대신 `gradlew.bat`을 씁니다.
+마지막 숫자는 서버 포트이고, 빼면 8080을 씁니다.
 
 `apps/my-shop`이 만들어지고 빌드에 자동으로 등록됩니다. `common` 모듈도 바로 쓸 수 있습니다.
-이름에는 영문 소문자, 숫자, 하이픈만 쓸 수 있고, `--port`를 빼면 8080을 씁니다.
+이름에는 영문 소문자, 숫자, 하이픈만 쓸 수 있습니다.
 
-프로젝트를 빼려면 `apps` 아래의 해당 폴더를 지우면 됩니다.
+프로젝트를 빼려면 `apps` 아래의 해당 폴더와 `apps/pom.xml`의 `<module>` 줄을 함께 지웁니다.
 
 ## 자주 쓰는 명령
 
 | 할 일 | 명령 |
 | --- | --- |
-| 전체 빌드와 테스트 | `./gradlew build` |
-| 프로젝트 하나 실행 | `./gradlew :apps:my-shop:bootRun` |
-| 프로젝트 하나만 빌드 | `./gradlew :apps:my-shop:build` |
+| 전체 빌드와 테스트 | `./mvnw verify` |
+| 프로젝트 하나 실행 | `./mvnw -pl apps/my-shop -am spring-boot:run` |
+| 프로젝트 하나만 빌드 | `./mvnw -pl apps/my-shop -am verify` |
 
-실행 파일은 `apps/my-shop/build/libs`에 만들어집니다.
+Windows 명령 프롬프트에서는 `./`를 빼고 `mvnw`, `new-app`처럼 씁니다.
+
+실행 파일은 `apps/my-shop/target`에 만들어집니다.
 
 ## 규칙
 
 - 여러 프로젝트가 쓰는 코드는 `common`에, 한 프로젝트만 쓰는 코드는 그 프로젝트에 둡니다.
 - 코드 주석은 JavaDoc 기준으로 작성합니다. JavaDoc 문법이 틀리면 컴파일이 실패합니다.
-- 스프링부트와 자바 버전은 `gradle/libs.versions.toml`에서만 바꿉니다.
+- 스프링부트와 자바 버전은 최상위 `pom.xml`에서만 바꿉니다.
 - 저장소가 공개 상태인 동안에는 비밀번호나 키를 커밋하지 않습니다.

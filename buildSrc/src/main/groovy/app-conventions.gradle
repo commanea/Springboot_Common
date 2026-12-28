@@ -1,9 +1,0 @@
-// apps 폴더의 실행 가능한 스프링부트 프로젝트용 설정
-plugins {
-    id 'java-conventions'
-    id 'org.springframework.boot'
-}
-
-dependencies {
-    implementation project(':common')
-}
