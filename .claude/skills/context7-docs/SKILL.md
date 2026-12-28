@@ -1,6 +1,6 @@
 ---
 name: context7-docs
-description: Use when current, version-specific library or framework documentation is needed (Spring Boot, Gradle, React, Bootstrap, etc.) and the context7 MCP tools are not available in this session, such as in a cloud project thread.
+description: Use when current, version-specific library or framework documentation is needed (Spring Boot, Maven, React, Bootstrap, etc.) and the context7 MCP tools are not available in this session, such as in a cloud project thread.
 ---
 
 # Context7 문서 조회
