@@ -138,8 +138,9 @@ public final class NewApp {
 
         private static final Pattern FORMAT = Pattern.compile("[a-z][a-z0-9]*(-[a-z0-9]+)*");
 
-        /** 공통 모듈과 빌드 설정이 이미 사용하는 이름. */
-        private static final Set<String> RESERVED = Set.of("common", "apps", "springboot-common");
+        /** 모듈 이름으로 이미 쓰이거나 .gitignore가 제외하는 폴더 이름. */
+        private static final Set<String> RESERVED = Set.of(
+                "common", "apps", "springboot-common", "target", "out", "bin");
 
         /**
          * 이름의 형식을 검사한다.
