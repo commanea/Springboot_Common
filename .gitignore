@@ -1,7 +1,5 @@
-# Gradle
-.gradle/
-build/
-!gradle/wrapper/gradle-wrapper.jar
+# Maven
+target/
 
 # IntelliJ IDEA
 .idea/
@@ -17,7 +15,7 @@ out/
 bin/
 
 # 소스 폴더 안에서 같은 이름을 쓰는 패키지는 제외하지 않는다
-!**/src/**/build/
+!**/src/**/target/
 !**/src/**/bin/
 !**/src/**/out/
 
