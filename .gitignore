@@ -1,0 +1,36 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# VS Code, Cursor, Eclipse
+.vscode/
+.cursor/
+.classpath
+.project
+.settings/
+bin/
+
+# 소스 폴더 안에서 같은 이름을 쓰는 패키지는 제외하지 않는다
+!**/src/**/build/
+!**/src/**/bin/
+!**/src/**/out/
+
+# 운영체제
+.DS_Store
+Thumbs.db
+
+# 로그, 비밀 설정
+*.log
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+application-secret.yml
+application-secret.properties
