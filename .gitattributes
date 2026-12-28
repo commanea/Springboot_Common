@@ -2,3 +2,6 @@
 gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+
+# 가져온 스크립트는 Windows에서도 LF여야 실행된다
+.claude/** text=auto eol=lf

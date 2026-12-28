@@ -38,6 +38,14 @@ Windows 명령 프롬프트에서는 `./gradlew` 대신 `gradlew.bat`을 씁니�
 
 실행 파일은 `apps/my-shop/build/libs`에 만들어집니다.
 
+## Claude Code 플러그인
+
+Context7, Superpowers, Code Simplifier, CLAUDE.md Management가 저장소에 들어 있습니다.
+이 저장소에서만 적용되며 따로 설치하지 않아도 됩니다. 출처와 버전은 `.claude/third-party/README.md`에 있습니다.
+
+- PC에서는 저장소 폴더에서 Claude Code를 처음 열 때 폴더 신뢰와 `context7` 서버 사용을 한 번씩 승인합니다.
+- 같은 플러그인을 계정이나 PC에 따로 설치하면 기능이 중복되므로 설치하지 않습니다.
+
 ## 규칙
 
 - 여러 프로젝트가 쓰는 코드는 `common`에, 한 프로젝트만 쓰는 코드는 그 프로젝트에 둡니다.
