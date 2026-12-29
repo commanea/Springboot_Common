@@ -1,0 +1,4 @@
+# 테스트 로그가 실제 로그 파일에 섞이지 않게 한다.
+logging:
+  file:
+    name: target/test.log

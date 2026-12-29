@@ -26,6 +26,19 @@ server:
     # .NET은 한글 파일 이름을 두 가지로 인코딩해 보내므로 기본값 512바이트로는 모자란다.
     max-part-header-size: 8KB
 
+logging:
+  file:
+    # 실행한 폴더를 기준으로 한다.
+    name: logs/giro-relay-agent.log
+  pattern:
+    # 한 요청의 로그를 묶어 보는 추적 번호
+    correlation: "[%X{traceId:-}] "
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB
+
 relay:
   # stub: 외부로 보내지 않는 모의 송신, http: relay.http.url로 전송
   sender: stub
