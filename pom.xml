@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- 스프링부트 버전은 여기에서만 바꾼다. 스프링부트가 관리하는 라이브러리는 버전을 적지 않는다. -->
+    <!-- common의 빌드 설정이자 전체 빌드용 목록. apps 아래의 프로젝트는 이 파일을 참조하지 않는다. -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -24,19 +24,7 @@
 
     <properties>
         <java.version>17</java.version>
-        <!-- spring-boot:run은 apps 아래의 프로젝트에서만 동작하게 한다. 각 프로젝트의 pom.xml에서 다시 켠다. -->
-        <spring-boot.run.skip>true</spring-boot.run.skip>
     </properties>
-
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>io.github.commanea</groupId>
-                <artifactId>common</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <build>
         <plugins>

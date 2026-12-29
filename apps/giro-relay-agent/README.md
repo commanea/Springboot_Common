@@ -5,11 +5,13 @@
 
 ## 실행
 
-저장소의 최상위 폴더에서 실행합니다.
+이 폴더만 내려받아도 실행할 수 있습니다. JDK 17 이상을 설치하고 `JAVA_HOME`을 그 위치로 지정한 뒤, 이 폴더에서 실행합니다.
 
 ```bash
-./mvnw -pl apps/giro-relay-agent -am spring-boot:run
+./mvnw spring-boot:run
 ```
+
+Windows 명령 프롬프트에서는 `./`를 뺍니다. Claude Code도 이 폴더에서 열면 됩니다.
 
 처음에는 외부로 보내지 않는 모의 송신으로 동작합니다. 실제로 보내려면 환경 변수를 줍니다.
 

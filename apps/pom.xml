@@ -10,7 +10,7 @@
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 
-    <!-- apps 아래의 모든 스프링부트 프로젝트가 함께 쓰는 설정 -->
+    <!-- 모든 프로젝트를 한꺼번에 빌드하기 위한 목록. 공통 설정은 여기에 두지 않는다. -->
     <artifactId>apps</artifactId>
     <packaging>pom</packaging>
 
@@ -18,20 +18,4 @@
     <modules>
         <module>giro-relay-agent</module>
     </modules>
-
-    <dependencies>
-        <dependency>
-            <groupId>io.github.commanea</groupId>
-            <artifactId>common</artifactId>
-        </dependency>
-    </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-        </plugins>
-    </build>
 </project>
