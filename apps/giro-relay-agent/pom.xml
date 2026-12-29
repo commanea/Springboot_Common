@@ -4,16 +4,20 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- 이 폴더만 있어도 빌드되도록 저장소의 다른 pom.xml을 참조하지 않는다. -->
     <parent>
-        <groupId>io.github.commanea</groupId>
-        <artifactId>apps</artifactId>
-        <version>0.0.1-SNAPSHOT</version>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
     </parent>
 
+    <groupId>io.github.commanea</groupId>
     <artifactId>giro-relay-agent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
 
     <properties>
-        <spring-boot.run.skip>false</spring-boot.run.skip>
+        <java.version>17</java.version>
     </properties>
 
     <dependencies>
@@ -36,4 +40,23 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <compilerArgs>
+                        <!-- JavaDoc 문법이 틀리면 컴파일을 실패시킨다. 주석 누락은 검사하지 않는다. -->
+                        <arg>-Xdoclint:all,-missing</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

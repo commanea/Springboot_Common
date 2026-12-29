@@ -9,10 +9,10 @@
 ## 구조
 
 ```
-common      모든 프로젝트가 함께 쓰는 공통 모듈
-apps        스프링부트 프로젝트를 하나씩 두는 폴더
+common      여러 프로젝트에 복사해 쓰는 공통 코드
+apps        독립된 스프링부트 프로젝트를 하나씩 두는 폴더
 tools       새 프로젝트를 만드는 도구와 템플릿
-pom.xml     모든 모듈의 공통 빌드 설정
+pom.xml     모든 프로젝트를 한꺼번에 빌드하는 설정
 ```
 
 ## 새 프로젝트 추가
@@ -23,18 +23,29 @@ pom.xml     모든 모듈의 공통 빌드 설정
 
 마지막 숫자는 서버 포트이고, 빼면 8080을 씁니다.
 
-`apps/my-shop`이 만들어지고 빌드에 자동으로 등록됩니다. `common` 모듈도 바로 쓸 수 있습니다.
+`apps/my-shop`이 만들어지고 전체 빌드에 자동으로 등록됩니다. Maven Wrapper와 Claude Code 설정도 함께 들어갑니다.
 이름에는 영문 소문자, 숫자, 하이픈만 쓸 수 있습니다.
 
 프로젝트를 빼려면 `apps` 아래의 해당 폴더와 `apps/pom.xml`의 `<module>` 줄을 함께 지웁니다.
+
+## 프로젝트 하나만 내려받기
+
+`apps` 아래의 폴더는 각각 독립되어 있어 하나만 받아도 빌드, 실행, Claude Code 설정이 모두 동작합니다.
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/commanea/Springboot_Common.git
+cd Springboot_Common
+git sparse-checkout set apps/giro-relay-agent
+cd apps/giro-relay-agent
+```
 
 ## 자주 쓰는 명령
 
 | 할 일 | 명령 |
 | --- | --- |
 | 전체 빌드와 테스트 | `./mvnw verify` |
-| 프로젝트 하나 실행 | `./mvnw -pl apps/my-shop -am spring-boot:run` |
-| 프로젝트 하나만 빌드 | `./mvnw -pl apps/my-shop -am verify` |
+| 프로젝트 하나 실행 | `apps/my-shop` 폴더에서 `./mvnw spring-boot:run` |
+| 프로젝트 하나만 빌드 | `apps/my-shop` 폴더에서 `./mvnw verify` |
 
 Windows 명령 프롬프트에서는 `./`를 빼고 `mvnw`, `new-app`처럼 씁니다.
 
@@ -50,7 +61,8 @@ Context7, Superpowers, Code Simplifier, CLAUDE.md Management가 저장소에 들
 
 ## 규칙
 
-- 여러 프로젝트가 쓰는 코드는 `common`에, 한 프로젝트만 쓰는 코드는 그 프로젝트에 둡니다.
+- 프로젝트는 폴더 밖의 파일이나 모듈을 참조하지 않습니다. `common`의 코드는 필요한 프로젝트에 복사해 씁니다.
 - 코드 주석은 JavaDoc 기준으로 작성합니다. JavaDoc 문법이 틀리면 컴파일이 실패합니다.
-- 스프링부트와 자바 버전은 최상위 `pom.xml`에서만 바꿉니다.
+- 스프링부트와 자바 버전은 각 프로젝트의 `pom.xml`에서 바꿉니다.
+- Claude Code 설정도 프로젝트마다 따로 관리합니다. 최상위 설정을 고쳐도 이미 만든 프로젝트에는 반영되지 않습니다.
 - 저장소가 공개 상태인 동안에는 비밀번호나 키를 커밋하지 않습니다.

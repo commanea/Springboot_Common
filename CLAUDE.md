@@ -4,33 +4,32 @@
 
 ## 기술 기준
 
-- 자바 17, 스프링부트 4.2를 사용한다. 버전은 최상위 `pom.xml`에서만 바꾼다.
+- 자바 17, 스프링부트 4.2를 사용한다. 버전은 각 프로젝트의 `pom.xml`에서 바꾼다.
 - 빌드 도구는 Maven이다. Gradle을 쓰지 않는다.
 - 코드 주석은 JavaDoc 기준으로 작성한다. JavaDoc 문법이 틀리면 컴파일이 실패한다.
 - 스프링부트가 관리하는 라이브러리는 `pom.xml`에 버전을 적지 않는다.
 
 ## 구조
 
-- `common`: 여러 프로젝트가 함께 쓰는 코드. 한 프로젝트만 쓰는 코드는 그 프로젝트에 둔다.
-- `apps/<이름>`: 실행 가능한 스프링부트 프로젝트. `common`은 `apps/pom.xml`을 통해 자동으로 연결된다.
+- `common`: 여러 프로젝트에서 재사용할 코드의 원본. 의존성으로 연결하지 않고 필요한 프로젝트에 복사해 쓴다.
+- `apps/<이름>`: 독립된 스프링부트 프로젝트. 폴더만 내려받아도 빌드와 실행, Claude Code 설정이 모두 동작해야 하므로 폴더 밖을 참조하지 않는다.
 - `tools`: `new-app`이 쓰는 도구와 새 프로젝트 템플릿.
 
-기본 패키지는 `io.github.commanea`이다. 앱의 컴포넌트 스캔 범위는 자기 패키지뿐이므로, `common`에 만든 스프링 빈은 자동으로 등록되지 않는다.
+기본 패키지는 `io.github.commanea`이다.
+
+프로젝트마다 `CLAUDE.md`, `.claude`, `.mcp.json`, `mvnw`를 따로 가진다. 최상위의 같은 파일은 새 프로젝트에 복사할 원본이며, 고쳐도 이미 만든 프로젝트에는 반영되지 않는다. 한 프로젝트를 작업할 때는 그 폴더의 설정을 따른다.
 
 ## 명령
 
 저장소의 최상위 폴더에서 실행한다. Windows 명령 프롬프트에서는 `./`를 뺀다.
 
 ```bash
-./new-app my-shop 8081                                    # 새 프로젝트 추가
-./mvnw verify                                             # 전체 빌드와 테스트
-./mvnw -pl apps/giro-relay-agent -am verify               # 프로젝트 하나만 빌드
-./mvnw -pl apps/giro-relay-agent -am spring-boot:run      # 프로젝트 실행
-./mvnw -pl apps/giro-relay-agent -am test -Dtest=RelayApiTests -Dsurefire.failIfNoSpecifiedTests=false   # 테스트 하나만 실행
+./new-app my-shop 8081    # 새 프로젝트 추가
+./mvnw verify             # 전체 빌드와 테스트
 ```
 
 - 새 프로젝트는 직접 만들지 말고 `new-app`으로 만든다. `apps/pom.xml` 등록까지 처리한다.
-- `-pl`에는 `-am`을 함께 쓴다. 빼면 `common`을 찾지 못해 실패한다.
+- 프로젝트 하나를 빌드하거나 실행할 때는 `apps/<이름>` 폴더에서 그 폴더의 `mvnw`를 쓴다.
 
 ## 주의
 

@@ -3,9 +3,12 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -24,6 +27,14 @@ public final class NewApp {
     private static final String DEFAULT_PORT = "8080";
     private static final String MODULES_END = "    </modules>";
 
+    /** 프로젝트가 혼자서도 동작하도록 저장소에서 복사해 넣는 파일과 폴더. */
+    private static final List<String> SHARED_FILES = List.of(
+            ".claude", ".mcp.json", ".mvn", "mvnw", "mvnw.cmd", ".gitignore", ".gitattributes");
+
+    /** 복사하지 않는 Claude Code의 개인 설정. */
+    private static final Set<String> PERSONAL_FILES = Set.of("settings.local.json", "worktrees");
+
+    private final Path repository;
     private final Path appsDirectory;
     private final Path templateDirectory;
 
@@ -33,6 +44,7 @@ public final class NewApp {
      * @param repository 저장소의 최상위 폴더
      */
     NewApp(Path repository) {
+        this.repository = repository;
         this.appsDirectory = repository.resolve("apps");
         this.templateDirectory = repository.resolve("tools/app-template");
     }
@@ -53,7 +65,7 @@ public final class NewApp {
             AppName name = new AppName(args[0]);
             Port port = new Port(args.length == 2 ? args[1] : DEFAULT_PORT);
             new NewApp(Path.of("")).create(name, port);
-            out.printf("apps/%s 프로젝트를 만들었습니다.%n실행: ./mvnw -pl apps/%s -am spring-boot:run%n",
+            out.printf("apps/%s 프로젝트를 만들었습니다.%n실행: cd apps/%s 다음에 ./mvnw spring-boot:run%n",
                     name.value(), name.value());
         } catch (IllegalArgumentException | IOException e) {
             err.println("프로젝트를 만들지 못했습니다. " + e.getMessage());
@@ -101,12 +113,38 @@ public final class NewApp {
                 "@class@", className);
 
         write("pom.xml", root.resolve("pom.xml"), values);
+        write("CLAUDE.md", root.resolve("CLAUDE.md"), values);
+        write("README.md", root.resolve("README.md"), values);
         write("application.yml", root.resolve("src/main/resources/application.yml"), values);
         write("Application.java",
                 root.resolve("src/main/java/" + packagePath + "/" + className + ".java"), values);
         write("ApplicationTests.java",
                 root.resolve("src/test/java/" + packagePath + "/" + className + "Tests.java"), values);
+        for (String shared : SHARED_FILES) {
+            copy(repository.resolve(shared), root.resolve(shared));
+        }
         Files.writeString(appsPom, registeredPom);
+    }
+
+    /**
+     * 파일이나 폴더를 실행 권한까지 그대로 복사한다. 개인 설정은 뺀다.
+     *
+     * @param source 원본
+     * @param target 복사할 위치
+     * @throws IOException 복사하지 못한 경우
+     */
+    private static void copy(Path source, Path target) throws IOException {
+        if (PERSONAL_FILES.contains(source.getFileName().toString())) {
+            return;
+        }
+        Files.copy(source, target, StandardCopyOption.COPY_ATTRIBUTES);
+        if (Files.isDirectory(source)) {
+            try (DirectoryStream<Path> children = Files.newDirectoryStream(source)) {
+                for (Path child : children) {
+                    copy(child, target.resolve(child.getFileName()));
+                }
+            }
+        }
     }
 
     private static String register(String pom, AppName name) throws IOException {
