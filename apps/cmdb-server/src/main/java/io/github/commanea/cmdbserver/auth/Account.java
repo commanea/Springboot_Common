@@ -1,6 +1,8 @@
 package io.github.commanea.cmdbserver.auth;
 
+import io.github.commanea.cmdbserver.common.Hashes;
 import java.time.Instant;
+import java.util.Locale;
 
 /**
  * 사용자 객체와 비밀번호 정보를 합친 계정.
@@ -16,6 +18,16 @@ import java.time.Instant;
  */
 record Account(String userId, String loginId, String name, Boolean enabled, String passwordHash,
         Boolean mustChangePassword, Instant lockedUntil, Instant lastLoginAt) {
+
+    /**
+     * 로그인 ID로 계정을 찾는 해시를 구한다.
+     *
+     * @param loginId 입력한 로그인 ID
+     * @return 해시
+     */
+    static String loginHash(String loginId) {
+        return Hashes.sha256(loginId.strip().toLowerCase(Locale.ROOT));
+    }
 
     /**
      * 로그인할 수 있는 상태인지 확인한다.

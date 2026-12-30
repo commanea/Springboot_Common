@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.auth.TwoFactorMapper">
+
+    <select id="find" resultType="io.github.commanea.cmdbserver.auth.TwoFactorMapper$TwoFactor">
+        SELECT secret_cipher, confirmed_yn AS confirmed FROM sys_two_factor WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO sys_two_factor (user_id, secret_cipher, confirmed_yn, last_step, created_at)
+        VALUES (#{userId}, #{cipher}, 'N', 0, #{now})
+    </insert>
+
+    <update id="confirm">
+        UPDATE sys_two_factor SET confirmed_yn = 'Y' WHERE user_id = #{userId}
+    </update>
+
+    <update id="useStep">
+        UPDATE sys_two_factor SET last_step = #{step} WHERE user_id = #{userId} AND last_step &lt; #{step}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM sys_two_factor WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertRecoveryCode">
+        INSERT INTO sys_recovery_code (user_id, code_hash) VALUES (#{userId}, #{hash})
+    </insert>
+
+    <delete id="deleteRecoveryCode">
+        DELETE FROM sys_recovery_code WHERE user_id = #{userId} AND code_hash = #{hash}
+    </delete>
+
+    <delete id="deleteRecoveryCodes">
+        DELETE FROM sys_recovery_code WHERE user_id = #{userId}
+    </delete>
+
+    <select id="countRecoveryCodes" resultType="int">
+        SELECT COUNT(*) FROM sys_recovery_code WHERE user_id = #{userId}
+    </select>
+</mapper>

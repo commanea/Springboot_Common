@@ -46,6 +46,7 @@ class ExcelController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString()).body(export.content());
     }
 
+    /** 엑셀 파일로 객체를 등록하고 수정한다. {@code dryRun}이면 검사만 한다. */
     @PostMapping
     ImportResult load(@PathVariable String classCode, @RequestPart MultipartFile file,
             @RequestParam(defaultValue = "false") boolean dryRun, @RequestParam(defaultValue = "UTC") ZoneId zone) {

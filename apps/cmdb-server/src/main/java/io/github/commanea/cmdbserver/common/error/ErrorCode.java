@@ -13,8 +13,14 @@ public enum ErrorCode {
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
     /** 로그인 실패. 이유를 구분해 알리지 않는다. */
     LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "로그인 ID 또는 비밀번호가 맞지 않거나 사용할 수 없는 계정입니다."),
+    /** 2단계 인증의 코드가 틀림. */
+    TWO_FACTOR_FAILED(HttpStatus.UNAUTHORIZED, "인증 코드가 맞지 않거나 사용할 수 없는 계정입니다."),
+    /** 2단계 인증을 기다리는 시간이 지남. */
+    LOGIN_EXPIRED(HttpStatus.UNAUTHORIZED, "시간이 지났습니다. 처음부터 다시 로그인해 주세요."),
     /** 비밀번호를 바꾸기 전에는 쓸 수 없는 기능. */
     PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "비밀번호를 먼저 바꿔 주세요."),
+    /** 2단계 인증을 켜기 전에는 쓸 수 없는 기능. */
+    TWO_FACTOR_SETUP_REQUIRED(HttpStatus.FORBIDDEN, "2단계 인증을 먼저 켜 주세요."),
     /** 권한 없음. */
     FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다."),
     /** 대상 없음. */

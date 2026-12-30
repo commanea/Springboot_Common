@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, Menu as MenuIcon, Monitor, Moon, Sun, UserRound } from 'lucide-react'
+import { KeyRound, LogOut, Menu as MenuIcon, Monitor, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Icon } from '@/components/icon'
@@ -155,6 +155,10 @@ export function AppLayout({ onLogout, onPasswordChanged }: AppLayoutProps) {
                 <DropdownMenuItem onSelect={() => navigate('/me/sessions')}>
                   <Monitor />
                   내 접속
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => navigate('/me/two-factor')}>
+                  <ShieldCheck />
+                  2단계 인증
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>
                   <KeyRound />

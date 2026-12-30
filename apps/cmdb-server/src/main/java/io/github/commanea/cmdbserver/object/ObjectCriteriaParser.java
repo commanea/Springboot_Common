@@ -44,7 +44,9 @@ class ObjectCriteriaParser {
         if (filters.size() > MAX_FILTERS) {
             throw ApiException.invalid("filter", "조건은 10개까지 쓸 수 있습니다.");
         }
-        List<String> keywordFields = fields.stream().filter(ClassField::searchable).map(ClassField::id).toList();
+        // 제목 항목의 값은 객체의 이름과 같고 이름은 항상 찾으므로 두 번 찾지 않는다.
+        List<String> keywordFields = fields.stream().filter(field -> field.searchable() && !field.title())
+                .map(ClassField::id).toList();
         List<Condition> conditions = filters.stream().map(filter -> condition(fields, filter)).toList();
         return new ObjectCriteria(classes.stream().map(CiClass::id).toList(), LikePattern.contains(keyword),
                 keywordFields, conditions, sort(fields, sort), page.offset(), page.size());

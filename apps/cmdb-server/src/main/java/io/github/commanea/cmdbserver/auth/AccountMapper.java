@@ -22,7 +22,7 @@ interface AccountMapper {
 
     void increaseFailure(String userId);
 
-    void lockWhenExceeded(@Param("userId") String userId, @Param("limit") int limit, @Param("until") Instant until);
+    int lockWhenExceeded(@Param("userId") String userId, @Param("limit") int limit, @Param("until") Instant until);
 
     void recordSuccess(@Param("userId") String userId, @Param("now") Instant now);
 
@@ -32,4 +32,12 @@ interface AccountMapper {
             @Param("now") Instant now);
 
     List<String> findRecentPasswords(@Param("userId") String userId, @Param("size") int size);
+
+    /**
+     * 사용자의 이메일을 찾는다.
+     *
+     * @param userId 사용자 ID
+     * @return 이메일. 적지 않았으면 비어 있다
+     */
+    Optional<String> findEmail(String userId);
 }

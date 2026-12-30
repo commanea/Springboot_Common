@@ -54,7 +54,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void installsPacksOnceAndSharesVendor() {
+    void 한_번만_설치하고_거래처를_함께_쓴다() {
         JsonNode packs = get("/packs", admin).expect(200);
         assertThat(texts(packs, "code")).contains("asset", "item");
         assertThat(packs.valueStream().allMatch(pack -> pack.get("installed").booleanValue())).isTrue();
@@ -65,7 +65,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void installRequiresSchemaPermission() {
+    void 설치에는_데이터_모델_권한이_필요하다() {
         TestUser reader = createUser(admin, "schema READ");
         get("/packs", reader.token()).expect(200);
         post("/packs/asset/install", reader.token(), null).expect(403);
@@ -73,7 +73,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void graphFollowsReferencesInBothDirections() {
+    void 관계도는_양쪽_방향의_참조를_따라간다() {
         String vendor = id(createObject(admin, "Vendor", Map.of("name", unique("vendor"))));
         JsonNode first = computer(Map.of("vendor", vendor));
         JsonNode second = computer(Map.of("vendor", vendor));
@@ -91,7 +91,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void graphHidesClassesWithoutPermission() {
+    void 관계도는_볼_수_없는_클래스를_숨긴다() {
         String vendor = id(createObject(admin, "Vendor", Map.of("name", unique("vendor"))));
         String computer = text(computer(Map.of("vendor", vendor)), "id");
         TestUser reader = createUser(admin, "class:Computer READ");
@@ -102,7 +102,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void dashboardCountsSumsAndGroups() {
+    void 위젯은_수와_합계를_나누어_계산한다() {
         String field = unique("City");
         String className = createClass(admin, null, titleField(admin),
                 field(field, attributeId(admin, "text"), "listed"),
@@ -133,7 +133,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void dashboardGroupsBySubclassAndReference() {
+    void 위젯은_하위_클래스와_참조로_나눈다() {
         computer(Map.of());
         JsonNode byClass = widget(admin, createWidget(Map.of("target", "Asset", "view", "BAR")));
         assertThat(texts(byClass.get("bars"), "key")).contains("Computer");
@@ -143,7 +143,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void dashboardHidesClassesWithoutPermission() {
+    void 볼_수_없는_클래스의_위젯은_숨긴다() {
         String className = createClass(admin, null, titleField(admin));
         String id = createWidget(Map.of("target", className, "view", "NUMBER"));
         assertThat(widget(createUser(admin).token(), id)).isNull();
@@ -152,7 +152,7 @@ class PackApiTests extends ApiTestSupport {
     }
 
     @Test
-    void widgetRejectsWrongFields() {
+    void 위젯에_쓸_수_없는_항목을_거부한다() {
         String className = createClass(admin, null, titleField(admin),
                 field("memo", attributeId(admin, "longText")));
         Map<String, Object> base = new HashMap<>(

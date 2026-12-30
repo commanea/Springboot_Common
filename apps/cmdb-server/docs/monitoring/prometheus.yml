@@ -1,0 +1,15 @@
+# Prometheus 설정 예시. 토큰은 CMDB_METRICS_TOKEN과 같은 값을 파일에 적는다.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: cmdb-server
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /etc/prometheus/cmdb-metrics-token
+    static_configs:
+      - targets: ["localhost:8090"]

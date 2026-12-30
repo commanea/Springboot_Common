@@ -25,27 +25,32 @@ class ClassController {
         this.classService = classService;
     }
 
+    /** 볼 수 있는 클래스를 물려받은 항목과 함께 조회한다. */
     @GetMapping
     List<ClassResponse> list() {
         return classService.list();
     }
 
+    /** 클래스를 조회한다. */
     @GetMapping("/{code}")
     ClassResponse get(@PathVariable String code) {
         return classService.get(code);
     }
 
+    /** 클래스를 만든다. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ClassResponse create(@Valid @RequestBody ClassRequest request) {
         return classService.create(request);
     }
 
+    /** 클래스와 항목을 수정한다. */
     @PutMapping("/{code}")
     ClassResponse update(@PathVariable String code, @Valid @RequestBody ClassRequest request) {
         return classService.update(code, request);
     }
 
+    /** 클래스를 삭제한다. 객체나 하위 클래스가 있으면 거부한다. */
     @DeleteMapping("/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String code, @RequestParam int version) {

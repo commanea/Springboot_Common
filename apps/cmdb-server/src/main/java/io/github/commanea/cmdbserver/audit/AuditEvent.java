@@ -31,5 +31,9 @@ public enum AuditEvent {
     /** 엑셀 내보내기. */
     EXPORT,
     /** 엑셀 가져오기. */
-    IMPORT
+    IMPORT,
+    /** 2단계 인증을 켬. */
+    TWO_FACTOR_ENABLE,
+    /** 2단계 인증을 끔. */
+    TWO_FACTOR_DISABLE
 }

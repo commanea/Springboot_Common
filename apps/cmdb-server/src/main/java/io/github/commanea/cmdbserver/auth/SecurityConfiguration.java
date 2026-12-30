@@ -5,6 +5,7 @@ import io.github.commanea.cmdbserver.common.error.ErrorCode;
 import io.github.commanea.cmdbserver.common.error.Problems;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.security.Principal;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -55,7 +56,8 @@ class SecurityConfiguration {
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/v1/auth/**", "/actuator/health", "/error").permitAll()
-                        .requestMatchers("/api/v1/me", "/api/v1/me/password").authenticated()
+                        .requestMatchers("/api/v1/me", "/api/v1/me/password", "/api/v1/me/two-factor/**")
+                        .authenticated()
                         .anyRequest().access((authentication, context) ->
                                 new AuthorizationDecision(canUseFeatures(authentication.get()))))
                 .oauth2ResourceServer(server -> server
@@ -63,12 +65,12 @@ class SecurityConfiguration {
                         .authenticationEntryPoint((request, response, e) ->
                                 write(response, jsonMapper, ErrorCode.UNAUTHENTICATED))
                         .accessDeniedHandler((request, response, e) ->
-                                write(response, jsonMapper, ErrorCode.PASSWORD_CHANGE_REQUIRED)))
+                                write(response, jsonMapper, blockedReason(request.getUserPrincipal()))))
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, e) ->
                                 write(response, jsonMapper, ErrorCode.UNAUTHENTICATED))
                         .accessDeniedHandler((request, response, e) ->
-                                write(response, jsonMapper, ErrorCode.PASSWORD_CHANGE_REQUIRED)))
+                                write(response, jsonMapper, blockedReason(request.getUserPrincipal()))))
                 .build();
     }
 
@@ -105,7 +107,14 @@ class SecurityConfiguration {
 
     private static boolean canUseFeatures(Authentication authentication) {
         return authentication != null && authentication.getPrincipal() instanceof CurrentUser user
-                && !user.mustChangePassword();
+                && !user.mustChangePassword() && !user.mustSetUpTwoFactor();
+    }
+
+    /** 기능을 막은 이유. 비밀번호를 먼저 바꾸게 한다. */
+    private static ErrorCode blockedReason(Principal principal) {
+        return principal instanceof Authentication authentication
+                && authentication.getPrincipal() instanceof CurrentUser user && !user.mustChangePassword()
+                ? ErrorCode.TWO_FACTOR_SETUP_REQUIRED : ErrorCode.PASSWORD_CHANGE_REQUIRED;
     }
 
     private static void write(HttpServletResponse response, JsonMapper jsonMapper, ErrorCode code)

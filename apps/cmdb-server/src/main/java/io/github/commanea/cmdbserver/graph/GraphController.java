@@ -15,6 +15,7 @@ class GraphController {
         this.graphService = graphService;
     }
 
+    /** 객체의 관계도를 조회한다. 단계는 1부터 3까지이다. */
     @GetMapping("/api/v1/objects/{id}/graph")
     GraphView graph(@PathVariable String id, @RequestParam(defaultValue = "1") int depth) {
         return graphService.graph(id, depth);

@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Component, type ReactNode, Suspense, useCallback, useEffect, useState } from 'react'
-import { Outlet, Route, Routes, useNavigate } from 'react-router'
+import { Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { AppLayout } from '@/components/app-layout'
 import { EmptyState, ErrorState, Loading } from '@/components/feedback'
 import { AuditPage } from '@/features/audit/audit-page'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { LoginPage } from '@/features/auth/login-page'
+import { PasswordResetPage } from '@/features/auth/password-reset-page'
 import { PasswordForm } from '@/features/auth/password-form'
 import { BoardIndex, BoardPage } from '@/features/boards/board-page'
 import { PostFormPage } from '@/features/boards/post-form-page'
@@ -21,8 +22,10 @@ import { ClassEditorPage } from '@/features/schema/class-editor-page'
 import { ClassesPage } from '@/features/schema/classes-page'
 import { MySessionsPage } from '@/features/sessions/my-sessions-page'
 import { SessionsPage } from '@/features/sessions/sessions-page'
-import { api, refreshSession, setSessionEndHandler } from '@/lib/api'
-import { useClasses, useMe } from '@/lib/queries'
+import { TwoFactorPage } from '@/features/two-factor/two-factor-page'
+import { TwoFactorSetup } from '@/features/two-factor/two-factor-setup'
+import { api, forgetToken, refreshSession, setSessionEndHandler } from '@/lib/api'
+import { keys, useClasses, useMe } from '@/lib/queries'
 import { usePermissions } from '@/lib/permissions'
 
 type Session = { state: 'checking' | 'in' } | { state: 'out'; notice?: string } | { state: 'error'; error: Error }
@@ -31,10 +34,12 @@ type Session = { state: 'checking' | 'in' } | { state: 'out'; notice?: string } 
 export function App() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const resetting = useLocation().pathname === '/password-reset'
   const [session, setSession] = useState<Session>({ state: 'checking' })
 
   const end = useCallback(
     (notice?: string) => {
+      forgetToken()
       setSession({ state: 'out', notice })
       // 다음 사용자가 앞 사용자의 데이터를 보지 못하게 한다.
       queryClient.clear()
@@ -51,6 +56,16 @@ export function App() {
     check()
   }, [check, end])
 
+  if (resetting) {
+    return (
+      <PasswordResetPage
+        onChanged={() => {
+          end('비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.')
+          navigate('/', { replace: true })
+        }}
+      />
+    )
+  }
   if (session.state === 'checking') return null
   if (session.state === 'error') {
     return (
@@ -78,10 +93,18 @@ export function App() {
 
 function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPasswordChanged: () => void }) {
   const me = useMe()
+  const queryClient = useQueryClient()
   if (me.mustChangePassword) {
     return (
       <AuthLayout title="비밀번호를 바꿔 주세요" description="임시 비밀번호로 로그인했습니다. 바꾼 뒤에 다른 기능을 쓸 수 있습니다.">
         <PasswordForm onChanged={onPasswordChanged} />
+      </AuthLayout>
+    )
+  }
+  if (me.mustSetUpTwoFactor) {
+    return (
+      <AuthLayout title="2단계 인증을 켜 주세요" description="비밀번호와 휴대전화의 인증 앱으로 로그인합니다. 켠 뒤에 다른 기능을 쓸 수 있습니다.">
+        <TwoFactorSetup onDone={() => queryClient.invalidateQueries({ queryKey: keys.me })} />
       </AuthLayout>
     )
   }
@@ -108,6 +131,7 @@ function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPas
         <Route path="codes" element={<CodesPage />} />
         <Route path="sessions" element={<SessionsPage />} />
         <Route path="me/sessions" element={<MySessionsPage />} />
+        <Route path="me/two-factor" element={<TwoFactorPage />} />
         <Route path="audit-logs" element={<AuditPage />} />
         <Route path="*" element={<EmptyState title="없는 화면입니다">주소를 확인해 주세요.</EmptyState>} />
       </Route>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.auth.OneTimeTokenMapper">
+
+    <insert id="insert">
+        INSERT INTO sys_one_time_token (token_hash, user_id, purpose, created_at, expires_at)
+        VALUES (#{hash}, #{userId}, #{purpose}, #{now}, #{expiresAt})
+    </insert>
+
+    <select id="findUserIdForUpdate" resultType="string">
+        SELECT user_id FROM sys_one_time_token
+        WHERE token_hash = #{hash} AND purpose = #{purpose} AND expires_at > #{now}
+        FOR UPDATE
+    </select>
+
+    <select id="countSince" resultType="int">
+        SELECT COUNT(*) FROM sys_one_time_token
+        WHERE user_id = #{userId} AND purpose = #{purpose} AND created_at > #{since}
+    </select>
+
+    <delete id="delete">
+        DELETE FROM sys_one_time_token WHERE token_hash = #{hash}
+    </delete>
+
+    <delete id="deleteByUser">
+        DELETE FROM sys_one_time_token WHERE user_id = #{userId} AND purpose = #{purpose}
+    </delete>
+
+    <delete id="deleteExpired">
+        DELETE FROM sys_one_time_token WHERE expires_at &lt;= #{now}
+    </delete>
+</mapper>

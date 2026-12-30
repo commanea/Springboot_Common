@@ -30,11 +30,13 @@ class GrantController {
     record GrantList(@NotNull @Size(max = 2000) List<@Valid @NotNull Grant> grants) {
     }
 
+    /** 역할의 권한을 조회한다. */
     @GetMapping
     GrantList get(@PathVariable String roleId) {
         return new GrantList(grantService.get(roleId));
     }
 
+    /** 역할의 권한을 모두 바꾼다. 자기가 가진 권한만 줄 수 있다. */
     @PutMapping
     GrantList replace(@PathVariable String roleId, @Valid @RequestBody GrantList request) {
         return new GrantList(grantService.replace(roleId, request.grants()));

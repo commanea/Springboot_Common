@@ -19,11 +19,14 @@ import org.springframework.validation.annotation.Validated;
  * @param allowedOrigins       다른 주소의 화면을 허용할 때의 주소
  * @param maxLoginFailures     계정을 잠그는 연속 실패 횟수
  * @param lockDuration         잠그는 시간
+ * @param encryptionKey        2단계 인증의 비밀키를 암호화하는 키. 없으면 2단계 인증을 쓸 수 없다
+ * @param twoFactorRequired    모든 사용자가 2단계 인증을 켜야 하는지 여부
  * @param initialAdminPassword 첫 관리자의 비밀번호
  */
 @Validated
 @ConfigurationProperties("cmdb.security")
 public record SecurityProperties(String jwtSecret, @NotNull Duration accessTokenTtl, @NotNull Duration refreshIdleTtl,
         @NotNull Duration sessionMaxTtl, boolean cookieSecure, @DefaultValue List<String> allowedOrigins,
-        @Min(1) int maxLoginFailures, @NotNull Duration lockDuration, String initialAdminPassword) {
+        @Min(1) int maxLoginFailures, @NotNull Duration lockDuration, String encryptionKey,
+        boolean twoFactorRequired, String initialAdminPassword) {
 }

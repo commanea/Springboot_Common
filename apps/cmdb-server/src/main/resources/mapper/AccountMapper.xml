@@ -23,6 +23,14 @@
         WHERE o.id = #{userId}
     </select>
 
+    <select id="findEmail" resultType="string">
+        SELECT v.text_value
+        FROM cm_object_value v
+        JOIN cm_class_field f ON f.id = v.field_id AND f.code = 'email'
+        JOIN cm_class c ON c.id = f.class_id AND c.code = 'User'
+        WHERE v.object_id = #{userId} AND v.text_value IS NOT NULL
+    </select>
+
     <insert id="insertCredential">
         INSERT INTO sys_credential (user_id, password_hash, must_change_yn, failed_count, changed_at)
         VALUES (#{userId}, #{hash}, #{mustChange}, 0, #{now})

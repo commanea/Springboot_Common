@@ -17,7 +17,7 @@ CMDB 솔루션의 화면이다. 서버는 `cmdb-server` 프로젝트이며, 기�
 - `src/lib`: 서버 호출, 형식, 권한, 표시 형식
 - `src/components/ui`: shadcn/ui 부품
 - `src/components`: 여러 화면이 함께 쓰는 부품
-- `src/features/auth`: 로그인, 비밀번호 변경
+- `src/features/auth`, `two-factor`: 로그인, 비밀번호 변경과 재설정, 2단계 인증
 - `src/features/schema`: 속성과 클래스
 - `src/features/objects`: 모든 클래스가 함께 쓰는 목록, 등록, 상세 화면. 부서와 메뉴의 계층도 여기 있다
 - `src/features/boards`: 게시판, 글, 댓글

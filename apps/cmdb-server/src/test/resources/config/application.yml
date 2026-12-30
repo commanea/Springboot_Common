@@ -2,9 +2,18 @@
 spring:
   datasource:
     url: ${CMDB_DB_URL:jdbc:h2:mem:cmdb-test;DB_CLOSE_DELAY=-1}
+  # 실제로 보내지 않고 CapturedMails가 받는다.
+  mail:
+    host: localhost
 cmdb:
   security:
     jwt-secret: test-only-secret-test-only-secret-0123
+    encryption-key: test-only-encryption-key-0123456789
     initial-admin-password: Initial-Test-1
   file:
     directory: ./target/test-files
+  mail:
+    from: cmdb@example.com
+    public-url: https://cmdb.example.com/
+  monitoring:
+    metrics-token: test-metrics-token

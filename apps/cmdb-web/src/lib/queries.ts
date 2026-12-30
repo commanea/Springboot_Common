@@ -17,6 +17,7 @@ export const keys = {
   comments: ['comments'] as const,
   dashboard: ['dashboard'] as const,
   packs: ['packs'] as const,
+  twoFactor: ['two-factor'] as const,
   object: (id: string) => ['object', id] as const,
 }
 

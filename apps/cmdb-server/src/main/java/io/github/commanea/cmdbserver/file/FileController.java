@@ -28,6 +28,7 @@ class FileController {
         this.fileService = fileService;
     }
 
+    /** 파일을 올린다. 받은 ID를 객체의 파일 항목에 넣는다. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     FileView upload(@RequestPart MultipartFile file) {

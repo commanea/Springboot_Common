@@ -34,6 +34,7 @@ export interface Me {
   loginId: string
   name: string
   mustChangePassword: boolean
+  mustSetUpTwoFactor: boolean
   administrator: boolean
   grants: Grant[]
 }
@@ -191,6 +192,16 @@ export interface AccountStatus {
   mustChangePassword: boolean
   lockedUntil: string | null
   lastLoginAt: string | null
+  twoFactorEnabled: boolean
+}
+
+/** 본인의 2단계 인증 상태. */
+export interface TwoFactorStatus {
+  /** 서버에서 쓸 수 있는지 여부. */
+  available: boolean
+  enabled: boolean
+  required: boolean
+  recoveryCodesLeft: number
 }
 
 /** 감사 기록에 남는 사건. */
@@ -210,6 +221,8 @@ export type AuditEvent =
   | 'INSTALL'
   | 'EXPORT'
   | 'IMPORT'
+  | 'TWO_FACTOR_ENABLE'
+  | 'TWO_FACTOR_DISABLE'
 
 /** 감사 기록 한 건. */
 export interface AuditEntry {

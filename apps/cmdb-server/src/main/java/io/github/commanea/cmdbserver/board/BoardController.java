@@ -29,65 +29,77 @@ class BoardController {
         this.commentService = commentService;
     }
 
+    /** 볼 수 있는 게시판을 조회한다. */
     @GetMapping("/boards")
     List<BoardView> boards() {
         return postService.boards();
     }
 
+    /** 게시판과 할 수 있는 일을 조회한다. */
     @GetMapping("/boards/{id}")
     BoardView board(@PathVariable String id) {
         return postService.board(id);
     }
 
+    /** 게시판의 공지를 조회한다. */
     @GetMapping("/boards/{id}/notices")
     List<PostSummary> notices(@PathVariable String id) {
         return postService.notices(id);
     }
 
+    /** 글을 검색한다. */
     @GetMapping("/boards/{id}/posts")
     PageResponse<PostSummary> posts(@PathVariable String id, @RequestParam(required = false) String keyword,
             @Valid PageRequest page) {
         return postService.search(id, keyword, page);
     }
 
+    /** 글을 쓴다. */
     @PostMapping("/boards/{id}/posts")
     @ResponseStatus(HttpStatus.CREATED)
     PostView createPost(@PathVariable String id, @Valid @RequestBody PostRequest request) {
         return postService.create(id, request);
     }
 
+    /** 글을 읽는다. */
     @GetMapping("/posts/{id}")
     PostView post(@PathVariable String id) {
         return postService.read(id);
     }
 
+    /** 글을 고친다. 작성자와 게시판 관리자만 할 수 있다. */
     @PutMapping("/posts/{id}")
     PostView updatePost(@PathVariable String id, @Valid @RequestBody PostRequest request) {
         return postService.update(id, request);
     }
 
+    /** 글과 댓글을 지운다. */
     @DeleteMapping("/posts/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deletePost(@PathVariable String id, @RequestParam int version) {
         postService.delete(id, version);
     }
 
+    /** 댓글을 조회한다. */
     @GetMapping("/posts/{id}/comments")
     PageResponse<CommentView> comments(@PathVariable String id, @Valid PageRequest page) {
         return commentService.list(id, page);
     }
 
+    /** 댓글을 쓴다. */
     @PostMapping("/posts/{id}/comments")
     @ResponseStatus(HttpStatus.CREATED)
     CommentView createComment(@PathVariable String id, @Valid @RequestBody CommentRequest request) {
         return commentService.create(id, request);
     }
 
+    /** 본인의 댓글을 고친다. */
     @PutMapping("/comments/{id}")
     CommentView updateComment(@PathVariable String id, @Valid @RequestBody CommentRequest request) {
         return commentService.update(id, request);
     }
 
+    /** 댓글을 지운다. */
     @DeleteMapping("/comments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteComment(@PathVariable String id, @RequestParam int version) {

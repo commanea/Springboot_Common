@@ -163,7 +163,7 @@ public class ObjectStore {
         ObjectChange change = new ObjectChange(ChangeType.CREATE, catalog, ciClass, id, Map.of(), values);
         applyBefore(change);
         objectMapper.insert(id, ciClass.id(), title(fields, values), clock.instant(), actorId());
-        saveValues(id, fields, values);
+        saveValues(id, fields, Map.of(), values);
         applyAfter(change);
         return finish(catalog, change);
     }
@@ -194,7 +194,7 @@ public class ObjectStore {
         if (!name.equals(row.name())) {
             objectMapper.rename(id, name);
         }
-        saveValues(id, fields, changed);
+        saveValues(id, fields, before, changed);
         fileService.detachExcept(id, fileIds(after));
         applyAfter(change);
         return finish(catalog, change);
@@ -305,18 +305,24 @@ public class ObjectStore {
                 .map(field -> ObjectChange.text(values, field.code())).orElseThrow();
     }
 
-    private void saveValues(String id, List<ClassField> fields, Map<String, List<StoredValue>> values) {
+    private void saveValues(String id, List<ClassField> fields, Map<String, List<StoredValue>> before,
+            Map<String, List<StoredValue>> values) {
         for (ClassField field : fields) {
             List<StoredValue> fieldValues = values.get(field.code());
             if (fieldValues == null) {
                 continue;
             }
-            objectMapper.deleteValues(id, field.id());
+            boolean replacing = before.containsKey(field.code());
+            if (replacing) {
+                objectMapper.deleteValues(id, field.id());
+            }
             for (int seq = 0; seq < fieldValues.size(); seq++) {
                 objectMapper.insertValue(id, field.id(), seq, fieldValues.get(seq));
             }
             if (field.unique()) {
-                objectMapper.deleteUnique(id, field.id());
+                if (replacing) {
+                    objectMapper.deleteUnique(id, field.id());
+                }
                 fieldValues.forEach(value -> objectMapper.insertUnique(field.id(), UniqueKeys.of(value), id));
             }
         }

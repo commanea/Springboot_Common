@@ -4,6 +4,7 @@ import io.github.commanea.cmdbserver.access.CurrentUser;
 import io.github.commanea.cmdbserver.access.CurrentUserProvider;
 import io.github.commanea.cmdbserver.audit.AuditEvent;
 import io.github.commanea.cmdbserver.audit.AuditService;
+import io.github.commanea.cmdbserver.auth.OneTimeTokens.Purpose;
 import io.github.commanea.cmdbserver.common.Ids;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,18 +40,22 @@ public class PasswordService {
     private final LoginAttemptLimiter attemptLimiter;
     private final CurrentUserProvider currentUserProvider;
     private final AuditService auditService;
+    private final OneTimeTokens tokens;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     PasswordService(AccountMapper accountMapper, LoginSessionMapper sessionMapper, PasswordEncoder passwordEncoder,
             LoginAttemptLimiter attemptLimiter, CurrentUserProvider currentUserProvider, AuditService auditService,
-            Clock clock) {
+            OneTimeTokens tokens, ApplicationEventPublisher events, Clock clock) {
         this.accountMapper = accountMapper;
         this.sessionMapper = sessionMapper;
         this.passwordEncoder = passwordEncoder;
         this.attemptLimiter = attemptLimiter;
         this.currentUserProvider = currentUserProvider;
         this.auditService = auditService;
+        this.tokens = tokens;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -63,22 +69,65 @@ public class PasswordService {
     public void change(String currentPassword, String newPassword) {
         CurrentUser user = currentUserProvider.require();
         Account account = accountMapper.findAccount(user.id()).orElseThrow(ApiException::notFound);
+        requireCurrent(account, currentPassword);
+        replace(account, newPassword, null);
+    }
+
+    /**
+     * 중요한 설정을 바꾸기 전에 본인인지 다시 확인한다.
+     *
+     * @param password 지금 비밀번호
+     */
+    @Transactional(readOnly = true)
+    public void requireCurrent(String password) {
+        requireCurrent(accountMapper.findAccount(currentUserProvider.require().id())
+                .orElseThrow(ApiException::notFound), password);
+    }
+
+    /**
+     * 본인 확인의 실패를 센다.
+     *
+     * @param userId 사용자 ID
+     */
+    void countFailure(String userId) {
+        attemptLimiter.recordFailure(attemptKey(userId));
+    }
+
+    private void requireCurrent(Account account, String password) {
         // 훔친 토큰으로 지금 비밀번호를 알아내지 못하게 한다.
-        String attemptKey = "password-change:" + user.id();
-        if (!attemptLimiter.isAllowed(attemptKey)) {
+        if (!attemptLimiter.isAllowed(attemptKey(account.userId()))) {
             throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
         }
-        if (!passwordEncoder.matches(currentPassword, account.passwordHash())) {
-            attemptLimiter.recordFailure(attemptKey);
+        if (!passwordEncoder.matches(password, account.passwordHash())) {
+            countFailure(account.userId());
             throw ApiException.invalid("currentPassword", "지금 비밀번호가 맞지 않습니다.");
         }
+    }
+
+    private static String attemptKey(String userId) {
+        return "password-change:" + userId;
+    }
+
+    /**
+     * 메일로 본인을 확인한 사용자의 비밀번호를 바꾸고 모든 세션을 끊는다.
+     *
+     * @param userId      사용자 ID
+     * @param newPassword 새 비밀번호
+     */
+    @Transactional
+    void replace(String userId, String newPassword) {
+        replace(accountMapper.findAccount(userId).orElseThrow(ApiException::notFound), newPassword, "메일로 재설정");
+    }
+
+    private void replace(Account account, String newPassword, String detail) {
         checkPolicy(newPassword, account.loginId());
-        if (accountMapper.findRecentPasswords(user.id(), HISTORY_SIZE).stream()
+        if (accountMapper.findRecentPasswords(account.userId(), HISTORY_SIZE).stream()
                 .anyMatch(hash -> passwordEncoder.matches(newPassword, hash))) {
             throw ApiException.invalid(FIELD, "최근에 쓴 비밀번호 5개는 다시 쓸 수 없습니다.");
         }
-        save(user.id(), newPassword, false);
-        auditService.record(AuditEvent.PASSWORD_CHANGE, true, "User", user.id(), null);
+        save(account.userId(), newPassword, false);
+        auditService.record(AuditEvent.PASSWORD_CHANGE, true, account.userId(), account.name(), "User",
+                account.userId(), detail);
     }
 
     /**
@@ -115,6 +164,9 @@ public class PasswordService {
         }
         accountMapper.insertPasswordHistory(Ids.next(), userId, hash, clock.instant());
         sessionMapper.revokeByUser(userId, clock.instant());
+        tokens.revoke(userId, Purpose.PASSWORD_RESET);
+        tokens.revoke(userId, Purpose.TWO_FACTOR);
+        events.publishEvent(new AccountEvent(userId, AccountEvent.Type.PASSWORD_CHANGED));
     }
 
     private static void checkPolicy(String password, String loginId) {

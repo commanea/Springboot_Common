@@ -26,28 +26,33 @@ class AttributeController {
         this.attributeService = attributeService;
     }
 
+    /** 속성을 검색한다. */
     @GetMapping
     PageResponse<Attribute> search(@RequestParam(required = false) String keyword,
             @RequestParam(required = false) DataType dataType, @Valid PageRequest page) {
         return attributeService.search(keyword, dataType, page);
     }
 
+    /** 속성을 조회한다. */
     @GetMapping("/{id}")
     Attribute get(@PathVariable String id) {
         return attributeService.get(id);
     }
 
+    /** 속성을 만든다. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Attribute create(@Valid @RequestBody AttributeRequest request) {
         return attributeService.create(request);
     }
 
+    /** 속성을 수정한다. 코드와 자료형은 바꿀 수 없다. */
     @PutMapping("/{id}")
     Attribute update(@PathVariable String id, @Valid @RequestBody AttributeRequest request) {
         return attributeService.update(id, request);
     }
 
+    /** 속성을 삭제한다. 클래스에서 쓰면 거부한다. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String id, @RequestParam int version) {

@@ -15,8 +15,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,6 +28,8 @@ public class AuthenticationService {
 
     /** 여러 탭이 같은 토큰을 거의 동시에 쓰는 경우를 봐주는 시간. */
     private static final Duration REUSE_GRACE = Duration.ofSeconds(10);
+    /** 비밀번호를 확인한 뒤 코드를 넣을 때까지 기다리는 시간. */
+    private static final Duration CHALLENGE_TTL = Duration.ofMinutes(5);
     private static final int TOKEN_BYTES = 32;
     private static final int USER_AGENT_LENGTH = 300;
 
@@ -38,6 +40,9 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptLimiter attemptLimiter;
     private final AuditService auditService;
+    private final TwoFactorService twoFactorService;
+    private final OneTimeTokens oneTimeTokens;
+    private final ApplicationEventPublisher events;
     private final SecurityProperties properties;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
@@ -46,7 +51,8 @@ public class AuthenticationService {
 
     AuthenticationService(AccountMapper accountMapper, LoginSessionMapper sessionMapper, GrantMapper grantMapper,
             JwtTokenService jwtTokenService, PasswordEncoder passwordEncoder, LoginAttemptLimiter attemptLimiter,
-            AuditService auditService, SecurityProperties properties, Clock clock) {
+            AuditService auditService, TwoFactorService twoFactorService, OneTimeTokens oneTimeTokens,
+            ApplicationEventPublisher events, SecurityProperties properties, Clock clock) {
         this.accountMapper = accountMapper;
         this.sessionMapper = sessionMapper;
         this.grantMapper = grantMapper;
@@ -54,6 +60,9 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
         this.attemptLimiter = attemptLimiter;
         this.auditService = auditService;
+        this.twoFactorService = twoFactorService;
+        this.oneTimeTokens = oneTimeTokens;
+        this.events = events;
         this.properties = properties;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode(Ids.next());
@@ -71,29 +80,72 @@ public class AuthenticationService {
     }
 
     /**
-     * 로그인한다.
+     * 비밀번호를 확인한 결과. 둘 중 하나만 있다.
+     *
+     * @param tokens    토큰. 2단계 인증을 기다리면 {@code null}
+     * @param challenge 코드와 함께 보낼 확인용 토큰. 2단계 인증을 켜지 않았으면 {@code null}
+     */
+    public record LoginResult(Tokens tokens, String challenge) {
+    }
+
+    /**
+     * 로그인한다. 2단계 인증을 켠 사용자이면 코드를 확인할 때까지 세션을 만들지 않는다.
      *
      * @param loginId   로그인 ID
      * @param password  비밀번호
      * @param clientIp  접속 주소
      * @param userAgent 브라우저 정보
-     * @return 토큰
+     * @return 토큰이나 확인용 토큰
      */
     @Transactional(noRollbackFor = LoginFailedException.class)
-    public Tokens login(String loginId, String password, String clientIp, String userAgent) {
+    public LoginResult login(String loginId, String password, String clientIp, String userAgent) {
         if (!attemptLimiter.isAllowed(clientIp)) {
             throw new LoginFailedException(ErrorCode.TOO_MANY_REQUESTS);
         }
         Instant now = clock.instant();
         Account account = accountMapper
-                .findUserIdByLoginHash(Hashes.sha256(loginId.strip().toLowerCase(Locale.ROOT)))
+                .findUserIdByLoginHash(Account.loginHash(loginId))
                 .flatMap(accountMapper::findAccount).orElse(null);
         String hash = account == null || account.passwordHash() == null ? dummyHash : account.passwordHash();
         boolean matched = passwordEncoder.matches(password, hash);
         if (!matched || account == null || !account.isUsable(now)) {
-            handleFailure(account, now, clientIp);
+            handleFailure(account, now, clientIp, "비밀번호 불일치");
             throw new LoginFailedException(ErrorCode.LOGIN_FAILED);
         }
+        if (twoFactorService.isEnabled(account.userId())) {
+            return new LoginResult(null,
+                    oneTimeTokens.issue(account.userId(), OneTimeTokens.Purpose.TWO_FACTOR, CHALLENGE_TTL));
+        }
+        return new LoginResult(openSession(account, now, clientIp, userAgent), null);
+    }
+
+    /**
+     * 2단계 인증의 코드로 로그인을 마친다.
+     *
+     * @param challenge {@link #login}이 준 확인용 토큰
+     * @param code      인증 앱의 코드나 복구 코드
+     * @param clientIp  접속 주소
+     * @param userAgent 브라우저 정보
+     * @return 토큰
+     */
+    @Transactional(noRollbackFor = LoginFailedException.class)
+    public Tokens completeLogin(String challenge, String code, String clientIp, String userAgent) {
+        if (!attemptLimiter.isAllowed(clientIp)) {
+            throw new LoginFailedException(ErrorCode.TOO_MANY_REQUESTS);
+        }
+        Instant now = clock.instant();
+        Account account = oneTimeTokens.findUserId(challenge, OneTimeTokens.Purpose.TWO_FACTOR)
+                .flatMap(accountMapper::findAccount)
+                .orElseThrow(() -> new LoginFailedException(ErrorCode.LOGIN_EXPIRED));
+        if (!account.isUsable(now) || !twoFactorService.verify(account.userId(), code)) {
+            handleFailure(account, now, clientIp, "인증 코드 불일치");
+            throw new LoginFailedException(ErrorCode.TWO_FACTOR_FAILED);
+        }
+        oneTimeTokens.consume(challenge);
+        return openSession(account, now, clientIp, userAgent);
+    }
+
+    private Tokens openSession(Account account, Instant now, String clientIp, String userAgent) {
         accountMapper.recordSuccess(account.userId(), now);
         String secret = newSecret();
         LoginSession session = new LoginSession(Ids.next(), account.userId(), Hashes.sha256(secret), null, now, now,
@@ -171,7 +223,8 @@ public class AuthenticationService {
                 .flatMap(session -> accountMapper.findAccount(userId))
                 .filter(account -> Boolean.TRUE.equals(account.enabled()) && account.passwordHash() != null)
                 .map(account -> new CurrentUser(userId, account.loginId(), account.name(), sessionId,
-                        account.mustChangePassword(), new PermissionSet(new HashSet<>(grantMapper.findByUser(userId)))));
+                        account.mustChangePassword(), twoFactorService.mustSetUp(userId),
+                        new PermissionSet(new HashSet<>(grantMapper.findByUser(userId)))));
     }
 
     /** 끝난 지 30일이 지난 세션을 지운다. */
@@ -182,7 +235,7 @@ public class AuthenticationService {
     }
 
     /** 없는 계정의 ID는 비밀번호를 잘못 넣은 것일 수 있어 기록하지 않는다. */
-    private void handleFailure(Account account, Instant now, String clientIp) {
+    private void handleFailure(Account account, Instant now, String clientIp, String reason) {
         attemptLimiter.recordFailure(clientIp);
         if (account == null) {
             auditService.record(AuditEvent.LOGIN, false, null, null, "User", null, "없는 계정");
@@ -190,11 +243,13 @@ public class AuthenticationService {
         }
         if (account.isUsable(now)) {
             accountMapper.increaseFailure(account.userId());
-            accountMapper.lockWhenExceeded(account.userId(), properties.maxLoginFailures(),
-                    now.plus(properties.lockDuration()));
+            if (accountMapper.lockWhenExceeded(account.userId(), properties.maxLoginFailures(),
+                    now.plus(properties.lockDuration())) > 0) {
+                events.publishEvent(new AccountEvent(account.userId(), AccountEvent.Type.LOCKED));
+            }
         }
         auditService.record(AuditEvent.LOGIN, false, account.userId(), account.name(), "User", account.userId(),
-                account.isUsable(now) ? "비밀번호 불일치" : "잠기거나 중지된 계정");
+                account.isUsable(now) ? reason : "잠기거나 중지된 계정");
     }
 
     private Tokens tokens(LoginSession session, String refreshToken) {
