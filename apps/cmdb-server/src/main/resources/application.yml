@@ -1,0 +1,69 @@
+# 기본값은 설치 없이 바로 실행하는 H2이다.
+# 다른 DB는 SPRING_PROFILES_ACTIVE를 mariadb, oracle, postgresql 중 하나로 지정한다.
+spring:
+  application:
+    name: cmdb-server
+  datasource:
+    url: ${CMDB_DB_URL:jdbc:h2:file:./data/cmdb}
+    username: ${CMDB_DB_USERNAME:sa}
+    password: ${CMDB_DB_PASSWORD:}
+  flyway:
+    # DB마다 이름이 다른 자료형만 바꿔 넣는다. 마이그레이션 SQL은 하나로 관리한다.
+    placeholders:
+      ts: TIMESTAMP(6)
+      clob: CLOB
+      opts: ""
+  jackson:
+    deserialization:
+      use-big-decimal-for-floats: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: io.github.commanea.cmdbserver
+  type-handlers-package: io.github.commanea.cmdbserver.common.mybatis
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+    # Oracle은 자료형을 알 수 없는 null에 OTHER를 쓰면 오류가 난다.
+    jdbc-type-for-null: "NULL"
+
+server:
+  port: 8090
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+cmdb:
+  security:
+    # 32바이트 이상의 임의 문자열. 비워 두면 실행할 때마다 새로 만들어 로그인이 모두 풀린다.
+    jwt-secret: ${CMDB_JWT_SECRET:}
+    # 비밀키 자동 생성은 H2로 개발할 때만 허용한다.
+    allow-generated-secret: true
+    access-token-ttl: 15m
+    refresh-idle-ttl: 8h
+    session-max-ttl: 24h
+    # HTTPS가 아닌 주소(localhost 제외)로 접속해야 하면 false로 바꾼다.
+    cookie-secure: ${CMDB_COOKIE_SECURE:true}
+    # 화면을 다른 주소에서 띄울 때만 적는다. 예: https://cmdb.example.com
+    allowed-origins: ${CMDB_ALLOWED_ORIGINS:}
+    max-login-failures: 5
+    lock-duration: 15m
+    # 첫 실행 때 만드는 admin 계정의 비밀번호. 비워 두면 임의로 만들어 로그에 한 번 출력한다.
+    initial-admin-password: ${CMDB_ADMIN_PASSWORD:}
+  file:
+    directory: ${CMDB_FILE_DIR:./data/files}
+    allowed-extensions: pdf, png, jpg, jpeg, gif, webp, txt, csv, zip, doc, docx, xls, xlsx, ppt, pptx, hwp, hwpx
+    orphan-ttl: 24h
