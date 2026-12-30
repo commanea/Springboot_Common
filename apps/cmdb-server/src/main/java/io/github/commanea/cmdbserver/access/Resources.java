@@ -1,6 +1,7 @@
 package io.github.commanea.cmdbserver.access;
 
-import java.util.Set;
+import java.util.Map;
+import java.util.Optional;
 
 /** 권한을 줄 수 있는 자원의 이름. */
 public final class Resources {
@@ -13,13 +14,16 @@ public final class Resources {
     public static final String SECURITY = "security";
     /** 감사 기록. 조회만 할 수 있다. */
     public static final String AUDIT = "audit";
+    /** 게시판, 모든 글과 댓글. */
+    public static final String BOARD = "board";
     /** 클래스 자원의 앞부분. 뒤에 클래스 코드나 {@code *}가 온다. */
     public static final String CLASS_PREFIX = "class:";
     /** 모든 클래스. */
     public static final String ALL_CLASSES = CLASS_PREFIX + "*";
 
-    /** 권한에 직접 영향을 주어 {@link #SECURITY}로만 바꿀 수 있는 클래스. */
-    private static final Set<String> SENSITIVE_CLASSES = Set.of("User", "Role");
+    /** 클래스 권한 대신 전용 자원으로 바꾸는 클래스와 그 자원. */
+    private static final Map<String, String> DEDICATED = Map.of("User", SECURITY, "Role", SECURITY,
+            "Board", BOARD, "Post", BOARD, "Comment", BOARD);
 
     private Resources() {
     }
@@ -35,12 +39,12 @@ public final class Resources {
     }
 
     /**
-     * 권한에 직접 영향을 주는 클래스인지 확인한다.
+     * 클래스를 다루는 전용 자원을 찾는다. 이런 클래스는 클래스 권한으로 조회만 할 수 있다.
      *
      * @param classCode 클래스 코드
-     * @return 그렇다면 {@code true}
+     * @return 자원 이름. 클래스 권한으로 다루는 보통 클래스이면 비어 있다
      */
-    public static boolean isSensitive(String classCode) {
-        return SENSITIVE_CLASSES.contains(classCode);
+    public static Optional<String> dedicated(String classCode) {
+        return Optional.ofNullable(DEDICATED.get(classCode));
     }
 }

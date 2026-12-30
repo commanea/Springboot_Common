@@ -22,11 +22,12 @@
 
 - `common`: 오류, ID, 페이지, MyBatis 자료형 변환
 - `schema`: 속성과 클래스
-- `object`: 객체. `value`는 자료형별 검사와 변환, `policy`는 클래스별 규칙
+- `object`: 객체. `ObjectService`는 클래스 권한을 확인하고, `ObjectStore`는 확인하지 않는다. `value`는 자료형별 검사와 변환, `policy`는 클래스별 규칙
 - `file`: 업로드와 저장
 - `access`: 역할별 권한
 - `auth`: 로그인, JWT, 세션, 비밀번호
 - `audit`: 감사 기록
+- `board`: 게시판, 글, 댓글. 클래스 권한 대신 게시판의 역할과 작성자로 권한을 정한다
 - `system`: 시스템 클래스와 첫 관리자 생성, 메뉴와 코드 조회
 
 ## 명령

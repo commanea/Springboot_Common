@@ -9,6 +9,7 @@ import io.github.commanea.cmdbserver.access.PermissionSet;
 import io.github.commanea.cmdbserver.access.Resources;
 import io.github.commanea.cmdbserver.auth.PasswordService;
 import io.github.commanea.cmdbserver.auth.SecurityProperties;
+import io.github.commanea.cmdbserver.common.web.PageRequest;
 import io.github.commanea.cmdbserver.object.ObjectRequest;
 import io.github.commanea.cmdbserver.object.ObjectService;
 import io.github.commanea.cmdbserver.object.ObjectView;
@@ -112,6 +113,10 @@ class SystemInitializer implements ApplicationRunner {
             createSystemScreens();
             setupMapper.insert(2, clock.instant());
         }
+        if (!applied.contains(3)) {
+            createBoards();
+            setupMapper.insert(3, clock.instant());
+        }
     }
 
     /** 공통 코드, 접속 세션, 감사 기록 화면의 메뉴를 더한다. 앞 단계의 코드 메뉴는 합쳐진 화면으로 바꾼다. */
@@ -122,6 +127,41 @@ class SystemInitializer implements ApplicationRunner {
         findMenu("/objects/Code").ifPresent(menu -> objectService.delete(menu.id(), menu.version()));
         menu("접속 세션", "/sessions", "monitor", "security", 70, system);
         menu("감사 기록", "/audit-logs", "history", "audit", 80, system);
+    }
+
+    /** 게시판, 글, 댓글 클래스와 처음 쓸 게시판 두 개를 만든다. */
+    private void createBoards() {
+        Map<String, String> ids = existingAttributes("text", "yesNo", "sortNumber", "file", "refRole");
+        addAttribute(ids, SystemClasses.RICH_TEXT);
+        addAttribute(ids, SystemClasses.PARAGRAPH);
+        classService.create(SystemClasses.board(ids), true);
+        addAttribute(ids, SystemClasses.reference("Board", "게시판"));
+        classService.create(SystemClasses.post(ids), true);
+        addAttribute(ids, SystemClasses.reference("Post", "게시글"));
+        classService.create(SystemClasses.comment(ids), true);
+        List<String> administrators = objectService.all("Role", List.of(), "createdAt").stream().map(ObjectView::id)
+                .filter(role -> new PermissionSet(Set.copyOf(grantMapper.findByRole(role))).isAdministrator())
+                .toList();
+        board("공지사항", "모두에게 알리는 글", 10, administrators);
+        board("자유게시판", "자유롭게 쓰는 글", 20, List.of());
+        menu("게시판", "/boards", "clipboard", null, 10, null);
+        String system = findMenu("/objects/User").map(SystemInitializer::parentId).orElse(null);
+        menu("게시판 관리", "/objects/Board", "clipboard", Resources.BOARD, 90, system);
+    }
+
+    private Map<String, String> existingAttributes(String... codes) {
+        Map<String, String> ids = new HashMap<>();
+        for (String code : codes) {
+            attributeService.search(code, null, new PageRequest(0, 100)).items().stream()
+                    .filter(attribute -> attribute.code().equals(code))
+                    .forEach(attribute -> ids.put(code, attribute.id()));
+        }
+        return ids;
+    }
+
+    private void board(String name, String description, int order, List<String> writeRoles) {
+        create("Board", Map.of("name", name, "description", description, "writeRoles", writeRoles,
+                "commentable", true, "attachable", true, "sortOrder", order, "enabled", true));
     }
 
     private Optional<ObjectView> findMenu(String path) {

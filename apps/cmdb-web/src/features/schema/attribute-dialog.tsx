@@ -105,7 +105,7 @@ export function AttributeDialog({ attribute, onClose }: { attribute?: Attribute;
                 </SelectContent>
               </Select>,
             )}
-            {(form.dataType === 'TEXT' || form.dataType === 'LONG_TEXT') &&
+            {['TEXT', 'LONG_TEXT', 'RICH_TEXT'].includes(form.dataType) &&
               text('maxLength', '최대 글자 수', { type: 'number', min: 1, placeholder: form.dataType === 'TEXT' ? '200' : '10000' })}
             {form.dataType === 'TEXT' && text('pattern', '형식 (정규식)', { className: 'font-mono', placeholder: '예: [A-Z]{2}-[0-9]+' })}
             {form.dataType === 'NUMBER' && (

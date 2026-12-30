@@ -84,7 +84,7 @@ public class GrantService {
 
     private static void checkGrantable(ClassCatalog catalog, Grant grant) {
         String resource = grant.resource();
-        if (Set.of(Resources.SCHEMA, Resources.SECURITY, Resources.ALL_CLASSES).contains(resource)) {
+        if (Set.of(Resources.SCHEMA, Resources.SECURITY, Resources.BOARD, Resources.ALL_CLASSES).contains(resource)) {
             return;
         }
         if (resource.equals(Resources.AUDIT)) {
@@ -98,8 +98,8 @@ public class GrantService {
         if (ciClass == null) {
             throw ApiException.invalid("resource", "알 수 없는 자원입니다: " + resource);
         }
-        if (Resources.isSensitive(ciClass.code()) && grant.action() != Action.READ) {
-            throw ApiException.invalid("resource", ciClass.name() + "의 변경은 보안 권한으로 줍니다.");
+        if (Resources.dedicated(ciClass.code()).isPresent() && grant.action() != Action.READ) {
+            throw ApiException.invalid("resource", ciClass.name() + "에는 조회만 줄 수 있습니다. 변경은 전용 권한으로 줍니다.");
         }
     }
 

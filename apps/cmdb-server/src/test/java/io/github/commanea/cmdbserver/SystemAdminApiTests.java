@@ -153,7 +153,7 @@ class SystemAdminApiTests extends ApiTestSupport {
                 Map.of("grants", List.of(Map.of("resource", "audit", "action", "DELETE")))).expect(400);
         assertThat(get("/me/menus", auditor.token()).expect(200).valueStream()
                 .filter(menu -> !menu.get("path").isNull()).map(menu -> text(menu, "path")))
-                .containsExactly("/audit-logs");
+                .containsExactly("/boards", "/audit-logs");
     }
 
     @Test

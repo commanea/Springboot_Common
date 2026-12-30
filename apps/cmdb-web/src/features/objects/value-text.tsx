@@ -1,8 +1,8 @@
-import { Paperclip } from 'lucide-react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
-import { api } from '@/lib/api'
-import { formatDateTime, formatNumber, formatSize } from '@/lib/labels'
+import { FileLink } from '@/components/file-link'
+import { RichText } from '@/components/rich-text'
+import { toPlainText } from '@/components/rich-text/plain-text'
+import { formatDateTime, formatNumber } from '@/lib/labels'
 import type { ClassField, FieldValue, FileRef, Reference, SingleValue } from '@/lib/types'
 import { toList } from '@/lib/values'
 
@@ -24,19 +24,10 @@ function Single({ field, value, compact }: { field: ClassField; value: SingleVal
         </Link>
       )
     }
-    case 'FILE': {
-      const file = value as FileRef
-      return (
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 text-left text-primary hover:underline"
-          onClick={() => api.download(file.id, file.name).catch((error: Error) => toast.error(error.message))}
-        >
-          <Paperclip className="size-3.5 shrink-0" aria-hidden />
-          {file.name} <span className="text-muted-foreground">({formatSize(file.size)})</span>
-        </button>
-      )
-    }
+    case 'FILE':
+      return <FileLink file={value as FileRef} />
+    case 'RICH_TEXT':
+      return compact ? <span className="line-clamp-1">{toPlainText(String(value))}</span> : <RichText html={String(value)} />
     case 'LONG_TEXT':
       return compact ? <span className="line-clamp-1">{String(value)}</span> : <span className="whitespace-pre-wrap">{String(value)}</span>
     default:

@@ -3,8 +3,8 @@
 <mapper namespace="io.github.commanea.cmdbserver.object.CiObjectMapper">
 
     <sql id="select">
-        SELECT o.id, o.class_id, o.name, o.version, o.created_at, cu.name AS created_by_name,
-               o.updated_at, uu.name AS updated_by_name
+        SELECT o.id, o.class_id, o.name, o.version, o.created_at, o.created_by AS created_by_id,
+               cu.name AS created_by_name, o.updated_at, uu.name AS updated_by_name
         FROM cm_object o
         LEFT JOIN cm_object cu ON cu.id = o.created_by
         LEFT JOIN cm_object uu ON uu.id = o.updated_by

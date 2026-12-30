@@ -85,6 +85,6 @@ public class ObjectReader implements ReferenceReader {
             }
         }
         return new ObjectView(row.id(), ciClass.code(), ciClass.name(), row.name(), row.version(), row.createdAt(),
-                row.createdByName(), row.updatedAt(), row.updatedByName(), values);
+                row.createdById(), row.createdByName(), row.updatedAt(), row.updatedByName(), values);
     }
 }

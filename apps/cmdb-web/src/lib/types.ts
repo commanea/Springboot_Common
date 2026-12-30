@@ -2,6 +2,7 @@
 export type DataType =
   | 'TEXT'
   | 'LONG_TEXT'
+  | 'RICH_TEXT'
   | 'NUMBER'
   | 'BOOLEAN'
   | 'DATE'
@@ -220,4 +221,56 @@ export interface AuditEntry {
   targetId: string | null
   targetName: string | null
   detail: string | null
+}
+
+/** 게시판과 요청한 사용자가 할 수 있는 일. */
+export interface Board {
+  id: string
+  name: string
+  description: string | null
+  enabled: boolean
+  writable: boolean
+  commentable: boolean
+  attachable: boolean
+  moderator: boolean
+}
+
+/** 목록에 보이는 글. */
+export interface PostSummary {
+  id: string
+  title: string
+  notice: boolean
+  authorName: string | null
+  createdAt: string
+  views: number
+  comments: number
+  files: number
+}
+
+/** 글. */
+export interface Post {
+  id: string
+  board: Board
+  title: string
+  content: string
+  notice: boolean
+  files: FileRef[]
+  authorName: string | null
+  createdAt: string
+  updatedAt: string
+  version: number
+  views: number
+  editable: boolean
+  deletable: boolean
+}
+
+/** 댓글. */
+export interface Comment {
+  id: string
+  content: string
+  authorName: string | null
+  createdAt: string
+  version: number
+  editable: boolean
+  deletable: boolean
 }

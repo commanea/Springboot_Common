@@ -6,6 +6,8 @@ public enum DataType {
     TEXT,
     /** 긴 글. */
     LONG_TEXT,
+    /** 서식 있는 글. */
+    RICH_TEXT,
     /** 숫자. */
     NUMBER,
     /** 예/아니오. */
@@ -37,5 +39,14 @@ public enum DataType {
      */
     public boolean supportsUnique() {
         return this == TEXT || this == NUMBER || this == DATE || this == DATETIME;
+    }
+
+    /**
+     * 검색어로 찾을 수 있는지 확인한다.
+     *
+     * @return 찾을 수 있으면 {@code true}
+     */
+    public boolean supportsSearch() {
+        return this == TEXT || this == RICH_TEXT;
     }
 }

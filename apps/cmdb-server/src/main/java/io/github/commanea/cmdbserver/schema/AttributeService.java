@@ -205,7 +205,7 @@ public class AttributeService {
     private static Integer maxLength(AttributeRequest request) {
         return switch (request.dataType()) {
             case TEXT -> limit(request.maxLength(), TEXT_DEFAULT, TEXT_LIMIT);
-            case LONG_TEXT -> limit(request.maxLength(), LONG_TEXT_DEFAULT, LONG_TEXT_LIMIT);
+            case LONG_TEXT, RICH_TEXT -> limit(request.maxLength(), LONG_TEXT_DEFAULT, LONG_TEXT_LIMIT);
             default -> null;
         };
     }

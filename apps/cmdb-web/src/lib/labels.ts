@@ -4,6 +4,7 @@ import type { Action, AuditEvent, ClassField, DataType } from './types'
 export const DATA_TYPE_LABELS: Record<DataType, string> = {
   TEXT: '짧은 글',
   LONG_TEXT: '긴 글',
+  RICH_TEXT: '서식 있는 글',
   NUMBER: '숫자',
   BOOLEAN: '예/아니오',
   DATE: '날짜',

@@ -11,6 +11,10 @@ export const keys = {
   codes: ['codes'] as const,
   sessions: ['sessions'] as const,
   objects: ['objects'] as const,
+  boards: ['boards'] as const,
+  posts: ['posts'] as const,
+  post: (id: string) => ['post', id] as const,
+  comments: ['comments'] as const,
   object: (id: string) => ['object', id] as const,
 }
 

@@ -2,6 +2,7 @@ import { Loader2, Plus, Upload, X } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { AsyncPicker } from '@/components/async-picker'
+import { RichTextEditor } from '@/components/rich-text'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -40,6 +41,8 @@ function SingleInput({ id, field, value, onChange, invalid }: SingleInputProps) 
   switch (field.dataType) {
     case 'LONG_TEXT':
       return <Textarea {...common} value={text} onChange={(e) => onChange(e.target.value)} />
+    case 'RICH_TEXT':
+      return <RichTextEditor id={id} label={field.name} value={text} onChange={onChange} invalid={invalid} required={field.required} describedBy={`${id}-message`} />
     case 'BOOLEAN':
       return (
         <div role="radiogroup" id={id} aria-label={field.name} aria-invalid={invalid} className="flex gap-2">
@@ -166,7 +169,10 @@ function CodeSelect({ id, groupCode, selected, invalid, onSelect }: CodeSelectPr
   )
 }
 
-function FileInput({ id, field, value, onChange }: FieldInputProps) {
+type FileInputProps = Pick<FieldInputProps, 'id' | 'value' | 'onChange'> & { field: Pick<ClassField, 'multiple'> }
+
+/** 파일을 올리고 뺀다. */
+export function FileInput({ id, field, value, onChange }: FileInputProps) {
   const input = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState(false)
   const files = toList(value) as FileRef[]

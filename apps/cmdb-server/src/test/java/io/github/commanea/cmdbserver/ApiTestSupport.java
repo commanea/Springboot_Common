@@ -2,6 +2,7 @@ package io.github.commanea.cmdbserver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
@@ -265,5 +267,21 @@ public abstract class ApiTestSupport {
         String code = unique("Class");
         post("/classes", token, classBody(code, parent, List.of(fields))).expect(201);
         return code;
+    }
+
+    protected Response upload(String token, String name, String content) throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", name, "text/html",
+                content.getBytes(StandardCharsets.UTF_8));
+        return toResponse(mockMvc.perform(MockMvcRequestBuilders.multipart("/api/v1/files").file(file)
+                .header("Authorization", "Bearer " + token)).andReturn().getResponse());
+    }
+
+    protected MockHttpServletResponse download(String token, String fileId) throws Exception {
+        return mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/files/" + fileId + "/content")
+                .header("Authorization", "Bearer " + token)).andReturn().getResponse();
+    }
+
+    protected static String encode(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
     }
 }
