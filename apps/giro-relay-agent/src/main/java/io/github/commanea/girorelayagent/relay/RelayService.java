@@ -1,5 +1,6 @@
 package io.github.commanea.girorelayagent.relay;
 
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -34,13 +35,20 @@ public class RelayService {
      */
     public RelayResult relay(RelayMessage message) {
         log.info("중계 시작: requestId={}, files={}", message.requestId(), message.files().size());
+        long start = System.nanoTime();
         try {
             RelayResult result = sender.send(message);
-            log.info("중계 완료: requestId={}, status={}", message.requestId(), result.status());
+            log.info("중계 완료: requestId={}, status={}, {}ms",
+                    message.requestId(), result.status(), elapsedMillis(start));
             return result;
         } catch (RelayException e) {
-            log.warn("중계 실패: requestId={}, reason={}", message.requestId(), e.getReason(), e);
+            log.warn("중계 실패: requestId={}, reason={}, {}ms",
+                    message.requestId(), e.getReason(), elapsedMillis(start), e);
             throw e;
         }
+    }
+
+    private static long elapsedMillis(long start) {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
     }
 }

@@ -13,6 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import javax.net.ssl.SSLHandshakeException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpEntity;
@@ -33,6 +35,8 @@ import org.springframework.web.client.RestClientException;
  */
 class HttpRelaySender implements RelaySender {
 
+    private static final Logger log = LoggerFactory.getLogger(HttpRelaySender.class);
+
     private final RestClient restClient;
     private final HttpRelayProperties properties;
 
@@ -45,6 +49,7 @@ class HttpRelaySender implements RelaySender {
     HttpRelaySender(RestClient restClient, HttpRelayProperties properties) {
         this.restClient = restClient;
         this.properties = properties;
+        log.info("HTTP 송신으로 동작합니다. 받은 자료를 외부 시스템으로 보냅니다.");
     }
 
     /**
@@ -65,6 +70,8 @@ class HttpRelaySender implements RelaySender {
                         throw errorResponse(reply.getStatusCode());
                     })
                     .toEntity(byte[].class);
+            log.info("외부 시스템 응답: requestId={}, HTTP {}",
+                    message.requestId(), response.getStatusCode().value());
             return new RelayResult(RelayResult.Status.DELIVERED, decode(response));
         } catch (RestClientException e) {
             if (isConnectFailure(e)) {
