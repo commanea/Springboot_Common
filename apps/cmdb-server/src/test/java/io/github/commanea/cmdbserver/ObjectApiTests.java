@@ -6,6 +6,11 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -49,6 +54,42 @@ class ObjectApiTests extends ApiTestSupport {
         assertThat(actual.get("owner").get("name").stringValue()).isEqualTo("관리자");
         assertThat(actual.get("position").get("name").stringValue()).isEqualTo("사원");
         assertThat(actual.get("tags").valueStream().map(JsonNode::stringValue)).containsExactly("b", "a");
+    }
+
+    @Test
+    void 여러_사용자가_동시에_등록하고_고칠_수_있다() {
+        String code = createClass(admin, null, titleField(admin),
+                field("tag", attributeId(admin, "text"), "unique"), field("price", attributeId(admin, "number")));
+        List<Integer> statuses;
+        try (Threads threads = new Threads(8)) {
+            statuses = threads.run(200, i -> {
+                Response created = createObject(admin, code, Map.of("name", "동시 " + i, "tag", unique("tag")));
+                return created.status() != 201 ? created.status()
+                        : updateObject(admin, created.body(), Map.of("price", i, "tag", unique("tag"))).status();
+            });
+        }
+        assertThat(statuses).hasSize(200).containsOnly(200);
+        assertThat(get("/classes/" + code + "/objects?size=1", admin).expect(200).get("total").intValue())
+                .isEqualTo(200);
+    }
+
+    /** 같은 일을 여러 스레드에서 실행한다. */
+    private record Threads(ExecutorService executor) implements AutoCloseable {
+
+        Threads(int count) {
+            this(Executors.newFixedThreadPool(count));
+        }
+
+        List<Integer> run(int times, IntFunction<Integer> task) {
+            return IntStream.range(0, times)
+                    .mapToObj(i -> CompletableFuture.supplyAsync(() -> task.apply(i), executor)).toList().stream()
+                    .map(CompletableFuture::join).toList();
+        }
+
+        @Override
+        public void close() {
+            executor.shutdownNow();
+        }
     }
 
     @Test

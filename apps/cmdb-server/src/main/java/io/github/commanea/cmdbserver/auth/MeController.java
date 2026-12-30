@@ -35,11 +35,12 @@ class MeController {
      * @param loginId            로그인 ID
      * @param name               이름
      * @param mustChangePassword 비밀번호를 바꿔야 하는지 여부
+     * @param mustSetUpTwoFactor 2단계 인증을 켜야 하는지 여부
      * @param administrator      관리자 여부
      * @param grants             권한. 화면에서 버튼을 숨기는 데만 쓴다
      */
-    record MeResponse(String id, String loginId, String name, boolean mustChangePassword, boolean administrator,
-            Set<Grant> grants) {
+    record MeResponse(String id, String loginId, String name, boolean mustChangePassword, boolean mustSetUpTwoFactor,
+            boolean administrator, Set<Grant> grants) {
     }
 
     /**
@@ -58,13 +59,16 @@ class MeController {
         }
     }
 
+    /** 본인의 정보와 권한을 조회한다. */
     @GetMapping
     MeResponse me() {
         CurrentUser user = currentUserProvider.require();
         return new MeResponse(user.id(), user.loginId(), user.name(), user.mustChangePassword(),
+                user.mustSetUpTwoFactor(),
                 user.permissions().isAdministrator(), user.permissions().grants());
     }
 
+    /** 비밀번호를 바꾸고 모든 세션을 끊는다. */
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changePassword(@Valid @RequestBody PasswordChangeRequest request) {

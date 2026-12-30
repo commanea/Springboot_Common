@@ -9,7 +9,8 @@ import java.time.Instant;
  * @param mustChangePassword 임시 비밀번호를 아직 바꾸지 않았는지 여부
  * @param lockedUntil        잠금이 풀리는 시각. 잠기지 않았으면 {@code null}
  * @param lastLoginAt        마지막으로 로그인한 시각
+ * @param twoFactorEnabled   2단계 인증을 켰는지 여부
  */
 public record AccountStatus(boolean passwordIssued, boolean mustChangePassword, Instant lockedUntil,
-        Instant lastLoginAt) {
+        Instant lastLoginAt, boolean twoFactorEnabled) {
 }

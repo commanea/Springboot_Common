@@ -21,6 +21,7 @@ npm run check    # 린트, 단위 테스트, 형식 검사와 빌드
 
 연동 테스트는 실제 서버로 로그인부터 권한까지 확인합니다. 데이터를 만들므로 개발용 빈 DB로 실행한 서버에만 씁니다.
 서버를 실행할 때와 같은 `CMDB_ADMIN_PASSWORD`를 지정합니다. 처음 한 번은 `npx playwright install chromium`도 필요합니다.
+2단계 인증 시험은 서버에 `CMDB_ENCRYPTION_KEY`가 있어야 합니다. 비밀번호 재설정 시험은 받은 메일을 파일에 적는 시험용 메일 서버가 있을 때 `CMDB_MAIL_FILE`로 그 파일을 알려 주면 실행됩니다.
 
 ```bash
 CMDB_ADMIN_PASSWORD='서버와 같은 값' npm run e2e

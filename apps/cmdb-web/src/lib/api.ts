@@ -30,6 +30,11 @@ export function setSessionEndHandler(handler: () => void) {
   onSessionEnd = handler
 }
 
+/** 끝난 세션의 액세스 토큰을 지운다. 남아 있으면 로그인 화면의 요청이 만료된 토큰으로 거부된다. */
+export function forgetToken() {
+  accessToken = null
+}
+
 async function toError(response: Response): Promise<ApiError> {
   const problem = await response.json().catch(() => null)
   if (!problem?.code) {
@@ -117,10 +122,23 @@ export const api = {
   put: <T>(path: string, body: unknown) => json<T>(path, { method: 'PUT', body }),
   delete: (path: string) => json<void>(path, { method: 'DELETE' }),
 
-  /** 로그인하고 액세스 토큰을 메모리에 둔다. */
-  async login(loginId: string, password: string) {
+  /**
+   * 로그인하고 액세스 토큰을 메모리에 둔다.
+   *
+   * @returns 2단계 인증이 남았으면 {@link completeLogin}에 넘길 토큰, 끝났으면 `null`
+   */
+  async login(loginId: string, password: string): Promise<string | null> {
     accessToken = null
     const response = await request('/auth/login', { method: 'POST', body: { loginId, password } })
+    const result = await response.json()
+    accessToken = result.accessToken
+    return result.challenge
+  },
+
+  /** 2단계 인증의 코드로 로그인을 마친다. */
+  async completeLogin(challenge: string, code: string) {
+    accessToken = null
+    const response = await request('/auth/two-factor', { method: 'POST', body: { challenge, code } })
     accessToken = (await response.json()).accessToken
   },
 

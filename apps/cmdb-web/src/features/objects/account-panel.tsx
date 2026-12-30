@@ -16,7 +16,7 @@ export function AccountPanel({ userId, name }: { userId: string; name: string })
   const account = useQuery({ queryKey, queryFn: () => api.get<AccountStatus>(`/users/${userId}/account`) })
   if (account.isPending) return <Loading rows={3} />
   if (account.isError) return <ErrorState error={account.error} onRetry={account.refetch} />
-  const { passwordIssued, mustChangePassword, lockedUntil, lastLoginAt } = account.data
+  const { passwordIssued, mustChangePassword, lockedUntil, lastLoginAt, twoFactorEnabled } = account.data
   const password = passwordIssued ? (mustChangePassword ? '임시 비밀번호를 아직 바꾸지 않음' : '사용 중') : '발급하지 않음'
   const rows = [
     { label: '비밀번호', value: password },
@@ -46,6 +46,33 @@ export function AccountPanel({ userId, name }: { userId: string; name: string })
         </span>
       ) : (
         '없음'
+      ),
+    },
+    {
+      label: '2단계 인증',
+      value: twoFactorEnabled ? (
+        <span className="flex flex-wrap items-center gap-3">
+          켜짐
+          {can('security', 'UPDATE') && (
+            <ConfirmDialog
+              trigger={
+                <Button variant="outline" size="sm">
+                  2단계 인증 풀기
+                </Button>
+              }
+              title={`${name}의 2단계 인증을 풀까요?`}
+              description="휴대전화와 복구 코드를 모두 잃어버렸을 때만 풉니다. 먼저 본인이 맞는지 확인하세요."
+              actionLabel="풀기"
+              destructive
+              onConfirm={async () => {
+                await api.delete(`/users/${userId}/two-factor`)
+                await queryClient.invalidateQueries({ queryKey })
+              }}
+            />
+          )}
+        </span>
+      ) : (
+        '꺼짐'
       ),
     },
   ]

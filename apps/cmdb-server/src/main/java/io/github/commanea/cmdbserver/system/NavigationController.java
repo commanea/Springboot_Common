@@ -19,11 +19,13 @@ class NavigationController {
         this.navigationService = navigationService;
     }
 
+    /** 볼 수 있는 메뉴를 조회한다. */
     @GetMapping("/me/menus")
     List<MenuItem> menus() {
         return navigationService.menus();
     }
 
+    /** 그룹의 사용 중인 공통 코드를 조회한다. */
     @GetMapping("/codes/{groupCode}")
     List<CodeItem> codes(@PathVariable String groupCode) {
         return navigationService.codes(groupCode);

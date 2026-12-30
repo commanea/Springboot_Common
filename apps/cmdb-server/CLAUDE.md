@@ -25,11 +25,12 @@
 - `object`: 객체. `ObjectService`는 클래스 권한을 확인하고, `ObjectStore`는 확인하지 않는다. `value`는 자료형별 검사와 변환, `policy`는 클래스별 규칙
 - `file`: 업로드와 저장
 - `access`: 역할별 권한
-- `auth`: 로그인, JWT, 세션, 비밀번호
+- `auth`: 로그인, JWT, 세션, 비밀번호, 2단계 인증
 - `audit`: 감사 기록
 - `board`: 게시판, 글, 댓글. 클래스 권한 대신 게시판의 역할과 작성자로 권한을 정한다
 - `pack`: 자산관리, 아이템관리 기본 구성. 내용은 `src/main/resources/packs/*.json`이며 파일을 더하면 목록에 나온다
 - `graph`, `excel`, `dashboard`: 관계도, 엑셀 내보내기와 가져오기, 첫 화면의 위젯
+- `mail`, `monitoring`: 메일 보내기, 지표와 API 문서의 접근 제한
 - `system`: 시스템 클래스와 첫 관리자 생성, 메뉴와 코드 조회
 
 ## 명령

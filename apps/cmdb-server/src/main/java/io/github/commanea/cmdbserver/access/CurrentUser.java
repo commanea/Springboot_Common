@@ -8,8 +8,9 @@ package io.github.commanea.cmdbserver.access;
  * @param name               이름
  * @param sessionId          로그인 세션 ID
  * @param mustChangePassword 비밀번호를 바꿔야 하는지 여부
+ * @param mustSetUpTwoFactor 2단계 인증을 켜야 하는지 여부
  * @param permissions        권한
  */
 public record CurrentUser(String id, String loginId, String name, String sessionId, boolean mustChangePassword,
-        PermissionSet permissions) {
+        boolean mustSetUpTwoFactor, PermissionSet permissions) {
 }

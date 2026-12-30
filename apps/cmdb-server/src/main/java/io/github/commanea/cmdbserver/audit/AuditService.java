@@ -3,6 +3,7 @@ package io.github.commanea.cmdbserver.audit;
 import io.github.commanea.cmdbserver.access.CurrentUser;
 import io.github.commanea.cmdbserver.access.CurrentUserProvider;
 import io.github.commanea.cmdbserver.common.Ids;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -16,11 +17,14 @@ public class AuditService {
 
     private final AuditMapper auditMapper;
     private final CurrentUserProvider currentUserProvider;
+    private final MeterRegistry meterRegistry;
     private final Clock clock;
 
-    AuditService(AuditMapper auditMapper, CurrentUserProvider currentUserProvider, Clock clock) {
+    AuditService(AuditMapper auditMapper, CurrentUserProvider currentUserProvider, MeterRegistry meterRegistry,
+            Clock clock) {
         this.auditMapper = auditMapper;
         this.currentUserProvider = currentUserProvider;
+        this.meterRegistry = meterRegistry;
         this.clock = clock;
     }
 
@@ -56,6 +60,8 @@ public class AuditService {
                 ? detail.substring(0, DETAIL_LENGTH) : detail;
         auditMapper.insert(new AuditEntry(Ids.next(), clock.instant(), event, success, actorId, actorName,
                 clientIp(), targetType, targetId, shortDetail));
+        meterRegistry.counter("cmdb.audit.events", "event", event.name(), "success", String.valueOf(success))
+                .increment();
     }
 
     private static String clientIp() {

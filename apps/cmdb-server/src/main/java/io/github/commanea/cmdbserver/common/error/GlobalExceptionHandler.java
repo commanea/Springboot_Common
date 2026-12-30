@@ -5,6 +5,7 @@ import io.github.commanea.cmdbserver.audit.AuditService;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
@@ -67,6 +68,18 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handle(DataIntegrityViolationException e) {
         log.warn("무결성 제약 위반", e);
         return respond(ErrorCode.CONFLICT, "다른 데이터에서 사용 중이거나 이미 삭제된 대상입니다.", List.of());
+    }
+
+    /**
+     * 여러 사용자가 같은 데이터를 동시에 바꾸다 DB가 한쪽을 취소한 경우를 충돌로 알린다.
+     *
+     * @param e 오류
+     * @return 응답
+     */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> handle(ConcurrencyFailureException e) {
+        log.warn("동시 처리 충돌", e);
+        return respond(ErrorCode.CONFLICT, "다른 요청과 겹쳐 처리하지 못했습니다. 다시 시도해 주세요.", List.of());
     }
 
     /**

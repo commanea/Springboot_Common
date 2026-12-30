@@ -62,7 +62,10 @@
         </choose>
     </sql>
 
-    <!-- NULL의 순서가 DB마다 달라 값이 없는 객체를 항상 뒤로 보낸다. -->
+    <!--
+        NULL의 순서가 DB마다 달라 값이 없는 객체를 항상 뒤로 보낸다.
+        이름과 시각은 NULL이 없다. 거기에도 CASE를 쓰면 색인을 쓰지 못해 전체를 정렬한다.
+    -->
     <select id="search" resultType="io.github.commanea.cmdbserver.object.ObjectRow">
         <include refid="select"/>
         <if test="sort.fieldId != null">
@@ -70,7 +73,9 @@
             LEFT JOIN cm_object sr ON sr.id = s.ref_object_id
         </if>
         <include refid="condition"/>
-        ORDER BY CASE WHEN <include refid="sortColumn"/> IS NULL THEN 1 ELSE 0 END, <include refid="sortColumn"/>
+        ORDER BY
+        <if test="sort.fieldId != null">CASE WHEN <include refid="sortColumn"/> IS NULL THEN 1 ELSE 0 END,</if>
+        <include refid="sortColumn"/>
         <if test="sort.descending">DESC</if>, o.id DESC
         OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
     </select>

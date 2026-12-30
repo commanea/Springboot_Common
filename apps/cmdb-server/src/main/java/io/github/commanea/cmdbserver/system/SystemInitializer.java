@@ -83,7 +83,7 @@ class SystemInitializer implements ApplicationRunner {
     /** 서비스의 권한 검사를 그대로 거치도록 모든 권한을 가진 시스템 사용자로 실행한다. */
     @Override
     public void run(ApplicationArguments arguments) {
-        CurrentUser system = new CurrentUser(null, "system", "시스템", null, false,
+        CurrentUser system = new CurrentUser(null, "system", "시스템", null, false, false,
                 new PermissionSet(Set.of(new Grant(Resources.ALL, Action.READ))));
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(system, null, List.of()));

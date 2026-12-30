@@ -128,7 +128,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void exportedFileCanBeLoadedBackWithoutChanges() throws Exception {
+    void 내보낸_파일을_그대로_가져오면_바뀌지_않는다() throws Exception {
         String id = fullObject("=1+1");
         byte[] content = export(admin, SEOUL);
         List<List<Object>> rows = read(content);
@@ -145,7 +145,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void exportAppliesConditionsAndTemplateHasOnlyHeader() throws Exception {
+    void 조건대로_내보내고_양식에는_제목만_있다() throws Exception {
         createObject(admin, className, Map.of("name", "small", "amount", 1)).expect(201);
         createObject(admin, className, Map.of("name", "big", "amount", 100)).expect(201);
         assertThat(read(export(admin, "filter=amount:gte:50")).stream().skip(1).map(row -> row.get(2)))
@@ -157,7 +157,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void createsAndUpdatesTogether() throws Exception {
+    void 등록과_수정을_한_번에_한다() throws Exception {
         String id = fullObject("old");
         String no = unique("T");
         String other = id(createObject(admin, target, Map.of("name", "지사", "no", no)));
@@ -184,7 +184,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void reportsEveryErrorAndSavesNothing() throws Exception {
+    void 틀린_곳을_모두_알리고_저장하지_않는다() throws Exception {
         createObject(admin, target, Map.of("name", "같은이름")).expect(201);
         createObject(admin, target, Map.of("name", "같은이름")).expect(201);
         String key = unique("K");
@@ -208,7 +208,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void rejectsWrongFiles() throws Exception {
+    void 잘못된_파일을_거부한다() throws Exception {
         load(admin, "not excel".getBytes(), "").expect(400);
         load(admin, sheet(List.of(List.of("name"))), "").expect(400);
         load(admin, sheet(List.of(List.of("name", "없는 열"), List.of("a", "b"))), "").expect(400);
@@ -225,7 +225,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void appliesPermissionsToEachRow() throws Exception {
+    void 행마다_권한을_확인한다() throws Exception {
         TestUser reader = createUser(admin, "class:" + className + " READ");
         byte[] created = sheet(List.of(List.of("name"), List.of("a")));
         assertThat(load(reader.token(), created, "").expect(200).get("errors").size()).isEqualTo(1);
@@ -241,7 +241,7 @@ class ExcelApiTests extends ApiTestSupport {
     }
 
     @Test
-    void loadsSubclassesByName() throws Exception {
+    void 클래스_열로_하위_클래스를_등록한다() throws Exception {
         String child = createClass(admin, className);
         byte[] content = sheet(List.of(List.of("클래스", "name"), List.of(child, "child"), List.of("없음", "x")));
         assertThat(load(admin, content, "").expect(200).get("errors").get(0).get("column").stringValue())

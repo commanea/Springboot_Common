@@ -14,6 +14,7 @@ class DashboardController {
         this.dashboardService = dashboardService;
     }
 
+    /** 첫 화면의 위젯을 계산한다. 볼 수 없는 클래스의 위젯은 빠진다. */
     @GetMapping("/api/v1/dashboard")
     List<WidgetView> widgets() {
         return dashboardService.widgets();

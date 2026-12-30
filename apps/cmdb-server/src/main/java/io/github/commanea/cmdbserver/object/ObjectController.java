@@ -37,44 +37,52 @@ class ObjectController {
         return objectService.search(classCode, keyword, filters, sort, page);
     }
 
+    /** 클래스의 객체를 나누지 않고 모두 조회한다. 코드나 부서처럼 적은 데이터에 쓴다. */
     @GetMapping("/classes/{classCode}/objects/all")
     List<ObjectView> all(@PathVariable String classCode, @RequestParam(required = false) String sort,
             @RequestParam MultiValueMap<String, String> parameters) {
         return objectService.all(classCode, parameters.getOrDefault("filter", List.of()), sort);
     }
 
+    /** 객체를 등록한다. */
     @PostMapping("/classes/{classCode}/objects")
     @ResponseStatus(HttpStatus.CREATED)
     ObjectView create(@PathVariable String classCode, @Valid @RequestBody ObjectRequest request) {
         return objectService.create(classCode, request.values());
     }
 
+    /** 객체를 조회한다. */
     @GetMapping("/objects/{id}")
     ObjectView get(@PathVariable String id) {
         return objectService.get(id);
     }
 
+    /** 여러 객체를 한 번에 수정한다. 하나라도 실패하면 모두 되돌린다. */
     @PutMapping("/objects")
     List<ObjectView> updateAll(@Valid @RequestBody BulkUpdateRequest request) {
         return objectService.updateAll(request);
     }
 
+    /** 객체를 수정한다. 보내지 않은 항목은 그대로 두고 {@code null}은 지운다. */
     @PutMapping("/objects/{id}")
     ObjectView update(@PathVariable String id, @Valid @RequestBody ObjectRequest request) {
         return objectService.update(id, request);
     }
 
+    /** 객체를 삭제한다. 다른 객체가 참조하면 거부한다. */
     @DeleteMapping("/objects/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String id, @RequestParam int version) {
         objectService.delete(id, version);
     }
 
+    /** 객체의 변경 이력을 조회한다. */
     @GetMapping("/objects/{id}/history")
     PageResponse<ObjectHistory> history(@PathVariable String id, @Valid PageRequest page) {
         return objectService.history(id, page);
     }
 
+    /** 이 객체를 참조하는 객체를 조회한다. */
     @GetMapping("/objects/{id}/references")
     PageResponse<ObjectReference> references(@PathVariable String id, @Valid PageRequest page) {
         return objectService.references(id, page);

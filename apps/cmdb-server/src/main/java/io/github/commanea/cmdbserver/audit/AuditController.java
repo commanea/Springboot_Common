@@ -18,6 +18,7 @@ class AuditController {
         this.auditQueryService = auditQueryService;
     }
 
+    /** 감사 기록을 최근 것부터 조회한다. */
     @GetMapping("/api/v1/audit-logs")
     PageResponse<AuditView> search(@RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to, @RequestParam(required = false) AuditEvent event,

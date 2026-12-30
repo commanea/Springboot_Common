@@ -17,15 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserAccountService {
 
     private final PasswordService passwordService;
+    private final TwoFactorService twoFactorService;
     private final GrantMapper grantMapper;
     private final AccountMapper accountMapper;
     private final AccessGuard accessGuard;
     private final AuditService auditService;
     private final Clock clock;
 
-    UserAccountService(PasswordService passwordService, GrantMapper grantMapper, AccountMapper accountMapper,
+    UserAccountService(PasswordService passwordService, TwoFactorService twoFactorService, GrantMapper grantMapper,
+            AccountMapper accountMapper,
             AccessGuard accessGuard, AuditService auditService, Clock clock) {
         this.passwordService = passwordService;
+        this.twoFactorService = twoFactorService;
         this.grantMapper = grantMapper;
         this.accountMapper = accountMapper;
         this.accessGuard = accessGuard;
@@ -59,7 +62,20 @@ public class UserAccountService {
         Instant lockedUntil = account.lockedUntil();
         return new AccountStatus(account.passwordHash() != null, Boolean.TRUE.equals(account.mustChangePassword()),
                 lockedUntil != null && lockedUntil.isAfter(clock.instant()) ? lockedUntil : null,
-                account.lastLoginAt());
+                account.lastLoginAt(), twoFactorService.isEnabled(userId));
+    }
+
+    /**
+     * 휴대전화를 잃어버린 사용자의 2단계 인증을 푼다. 자기보다 권한이 많은 사용자는 풀지 못한다.
+     *
+     * @param userId 사용자 ID
+     */
+    @Transactional
+    public void removeTwoFactor(String userId) {
+        accessGuard.require(Resources.SECURITY, Action.UPDATE);
+        accountMapper.findAccount(userId).orElseThrow(ApiException::notFound);
+        accessGuard.requireCovering(grantMapper.findByUser(userId));
+        twoFactorService.remove(userId);
     }
 
     /**

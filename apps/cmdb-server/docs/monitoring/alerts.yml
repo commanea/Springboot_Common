@@ -1,0 +1,51 @@
+# 알림 규칙 예시. 숫자는 사용자 수에 맞게 조정한다.
+groups:
+  - name: cmdb-server
+    rules:
+      - alert: CmdbDown
+        expr: up{job="cmdb-server"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: 서버가 응답하지 않습니다.
+
+      - alert: CmdbServerErrors
+        expr: sum(increase(http_server_requests_seconds_count{job="cmdb-server", status=~"5.."}[5m])) > 5
+        labels: { severity: critical }
+        annotations:
+          summary: 최근 5분 동안 처리하지 못한 오류가 5건을 넘었습니다. 서버 로그를 확인하세요.
+
+      - alert: CmdbSlow
+        expr: >
+          sum(rate(http_server_requests_seconds_sum{job="cmdb-server"}[5m]))
+          / sum(rate(http_server_requests_seconds_count{job="cmdb-server"}[5m])) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 평균 응답 시간이 1초를 넘습니다.
+
+      - alert: CmdbDatabasePoolExhausted
+        expr: hikaricp_connections_pending{job="cmdb-server"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: DB 연결을 기다리는 요청이 있습니다. 느린 조회나 연결 수를 확인하세요.
+
+      - alert: CmdbLoginFailures
+        expr: sum(increase(cmdb_audit_events_total{job="cmdb-server", event="LOGIN", success="false"}[5m])) > 30
+        labels: { severity: warning }
+        annotations:
+          summary: 최근 5분 동안 로그인 실패가 30건을 넘었습니다. 감사 기록에서 IP를 확인하세요.
+
+      - alert: CmdbMailFailures
+        expr: increase(cmdb_mail_total{job="cmdb-server", result="failure"}[15m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: 메일을 보내지 못했습니다.
+
+      - alert: CmdbDiskAlmostFull
+        expr: disk_free_bytes{job="cmdb-server"} / disk_total_bytes{job="cmdb-server"} < 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 서버의 남은 디스크가 10%보다 적습니다.

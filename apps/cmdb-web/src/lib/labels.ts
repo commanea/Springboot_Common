@@ -39,6 +39,8 @@ export const AUDIT_EVENT_LABELS: Record<AuditEvent, string> = {
   INSTALL: '기본 구성 설치',
   EXPORT: '엑셀 내보내기',
   IMPORT: '엑셀 가져오기',
+  TWO_FACTOR_ENABLE: '2단계 인증 켜기',
+  TWO_FACTOR_DISABLE: '2단계 인증 끄기',
 }
 
 const dateTimeSeconds = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' })
