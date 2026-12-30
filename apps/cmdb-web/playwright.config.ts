@@ -5,8 +5,8 @@ export default defineConfig({
   testDir: 'e2e',
   // 같은 서버의 데이터를 차례로 만들며 확인하므로 순서대로 실행한다.
   workers: 1,
-  timeout: 60_000,
+  timeout: 40_000,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:5173', locale: 'ko-KR', ...devices['Desktop Chrome'] },
+  use: { actionTimeout: 8_000, baseURL: 'http://localhost:5173', locale: 'ko-KR', ...devices['Desktop Chrome'] },
   webServer: { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true },
 })

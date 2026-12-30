@@ -32,6 +32,8 @@ mybatis:
 
 server:
   port: 8090
+  # nginx 같은 프록시 뒤에서 실행할 때만 native로 바꾼다. 프록시가 알려 주는 사용자 IP와 https 여부를 쓴다.
+  forward-headers-strategy: ${CMDB_FORWARD_HEADERS:none}
   error:
     include-message: never
     include-stacktrace: never

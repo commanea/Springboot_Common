@@ -97,3 +97,7 @@
     cursor: pointer;
   }
 }
+
+[data-sonner-toaster] {
+  font-family: inherit;
+}
