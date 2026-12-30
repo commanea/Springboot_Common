@@ -31,6 +31,7 @@ import java.math.BigDecimal;
  */
 public record ClassField(String id, String classId, String classCode, String code, String name, boolean title,
         boolean required, boolean unique, boolean multiple, boolean searchable, boolean listed, boolean restricted,
-        boolean system, int sortOrder, String attributeId, String attributeName, DataType dataType, String
-        refClassCode, String codeGroup, Integer maxLength, BigDecimal minValue, BigDecimal maxValue, String pattern) {
+        boolean system, int sortOrder, String attributeId, String attributeName, DataType dataType,
+        String refClassCode, String codeGroup, Integer maxLength, BigDecimal minValue, BigDecimal maxValue,
+        String pattern) {
 }
