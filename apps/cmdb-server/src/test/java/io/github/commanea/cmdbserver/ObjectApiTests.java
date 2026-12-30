@@ -2,8 +2,6 @@ package io.github.commanea.cmdbserver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -215,9 +213,5 @@ class ObjectApiTests extends ApiTestSupport {
     private List<String> names(String classCode, String query) {
         return get("/classes/" + classCode + "/objects?" + query, admin).expect(200).get("items").valueStream()
                 .map(item -> item.get("name").stringValue()).toList();
-    }
-
-    private static String encode(String text) {
-        return URLEncoder.encode(text, StandardCharsets.UTF_8);
     }
 }

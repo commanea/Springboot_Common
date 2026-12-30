@@ -7,6 +7,7 @@ import io.github.commanea.cmdbserver.common.Hashes;
 import io.github.commanea.cmdbserver.common.Ids;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
+import io.github.commanea.cmdbserver.schema.CiClass;
 import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
@@ -41,17 +43,20 @@ public class FileService {
     private final ClassCatalogLoader catalogLoader;
     private final AccessGuard accessGuard;
     private final CurrentUserProvider currentUserProvider;
+    private final ObjectProvider<FileReadRule> readRules;
     private final Clock clock;
 
+    /** {@code readRules}는 객체를 읽는 빈이 다시 이 서비스를 쓰므로 필요할 때 찾는다. */
     FileService(FileMapper fileMapper, FileStorage fileStorage, FileProperties properties,
             ClassCatalogLoader catalogLoader, AccessGuard accessGuard, CurrentUserProvider currentUserProvider,
-            Clock clock) {
+            ObjectProvider<FileReadRule> readRules, Clock clock) {
         this.fileMapper = fileMapper;
         this.fileStorage = fileStorage;
         this.properties = properties;
         this.catalogLoader = catalogLoader;
         this.accessGuard = accessGuard;
         this.currentUserProvider = currentUserProvider;
+        this.readRules = readRules;
         this.clock = clock;
     }
 
@@ -117,7 +122,10 @@ public class FileService {
             }
         } else {
             String classId = fileMapper.findOwnerClassId(id).orElseThrow(ApiException::notFound);
-            accessGuard.require(catalogLoader.load().byId(classId), Action.READ);
+            CiClass owner = catalogLoader.load().byId(classId);
+            if (readRules.stream().noneMatch(rule -> rule.canRead(owner.code(), file.objectId()))) {
+                accessGuard.require(owner, Action.READ);
+            }
         }
         return new Download(file, fileStorage.load(file.storageKey()));
     }

@@ -141,7 +141,7 @@ class AuthApiTests extends ApiTestSupport {
                 .contains("시스템 관리", "사용자", "클래스");
         TestUser user = createUser(admin, "class:Department READ");
         assertThat(get("/me/menus", user.token()).expect(200).findValuesAsString("name"))
-                .containsExactlyInAnyOrder("시스템 관리", "부서");
+                .containsExactlyInAnyOrder("게시판", "시스템 관리", "부서");
         assertThat(get("/codes/POSITION", user.token()).expect(200).findValuesAsString("name"))
                 .startsWith("사원", "대리");
     }

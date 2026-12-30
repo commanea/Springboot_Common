@@ -2,6 +2,7 @@ package io.github.commanea.cmdbserver.access;
 
 import io.github.commanea.cmdbserver.schema.CiClass;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -49,8 +50,9 @@ public record PermissionSet(Set<Grant> grants) {
      */
     public boolean allows(CiClass ciClass, Action action) {
         boolean direct = allows(Resources.ofClass(ciClass.code()), action);
-        if (Resources.isSensitive(ciClass.code())) {
-            return allows(Resources.SECURITY, action) || direct && action == Action.READ;
+        Optional<String> dedicated = Resources.dedicated(ciClass.code());
+        if (dedicated.isPresent()) {
+            return allows(dedicated.get(), action) || direct && action == Action.READ;
         }
         return direct || (action == Action.READ || !ciClass.system()) && allows(Resources.ALL_CLASSES, action);
     }

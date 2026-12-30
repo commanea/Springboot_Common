@@ -110,7 +110,7 @@ final class SystemClasses {
                 field(ids, "position", "직위", "codePosition", false, true),
                 field(ids, "email", "이메일", "emailText", false, true),
                 field(ids, "phone", "전화번호", "phoneText", false, false),
-                new FieldRequest(null, "roles", "역할", ids.get("refRole"), false, false, false, true, false, true),
+                multiple(ids, "roles", "역할", "refRole", true),
                 field(ids, "enabled", "사용", "yesNo", true, true)));
     }
 
@@ -128,6 +128,58 @@ final class SystemClasses {
                 field(ids, "resource", "필요한 권한", "text", false, true),
                 field(ids, "sortOrder", "순서", "sortNumber", false, true),
                 field(ids, "enabled", "사용", "yesNo", true, true)));
+    }
+
+    /** 서식 있는 글. */
+    static final AttributeRequest RICH_TEXT = new AttributeRequest("richText", "서식 있는 글", null,
+            DataType.RICH_TEXT, null, null, 100_000, null, null, null, 0);
+
+    /** 댓글처럼 한 문단 정도의 글. */
+    static final AttributeRequest PARAGRAPH = text("paragraph", "한 문단 글", 1000, null);
+
+    /**
+     * 게시판 클래스를 만든다.
+     *
+     * @param ids 속성 코드별 ID
+     * @return 클래스
+     */
+    static ClassRequest board(Map<String, String> ids) {
+        return ciClass("Board", "게시판", "clipboard", 70, List.of(
+                title(ids, "name", "게시판명", true),
+                field(ids, "description", "설명", "text", false, true),
+                multiple(ids, "readRoles", "읽을 역할", "refRole", true),
+                multiple(ids, "writeRoles", "쓸 역할", "refRole", true),
+                field(ids, "commentable", "댓글 허용", "yesNo", true, true),
+                field(ids, "attachable", "첨부 허용", "yesNo", true, true),
+                field(ids, "sortOrder", "순서", "sortNumber", false, true),
+                field(ids, "enabled", "사용", "yesNo", true, true)));
+    }
+
+    /**
+     * 글 클래스를 만든다.
+     *
+     * @param ids 속성 코드별 ID
+     * @return 클래스
+     */
+    static ClassRequest post(Map<String, String> ids) {
+        return ciClass("Post", "게시글", "file-text", 80, List.of(
+                title(ids, "title", "제목", false),
+                field(ids, "board", "게시판", "refBoard", true, true),
+                new FieldRequest(null, "content", "본문", ids.get("richText"), false, true, false, false, true, false),
+                field(ids, "notice", "공지", "yesNo", false, true),
+                multiple(ids, "files", "첨부", "file", false)));
+    }
+
+    /**
+     * 댓글 클래스를 만든다.
+     *
+     * @param ids 속성 코드별 ID
+     * @return 클래스
+     */
+    static ClassRequest comment(Map<String, String> ids) {
+        return ciClass("Comment", "댓글", "message-square", 90, List.of(
+                new FieldRequest(null, "content", "내용", ids.get("paragraph"), true, true, false, false, true, true),
+                field(ids, "post", "게시글", "refPost", true, true)));
     }
 
     /**
@@ -160,6 +212,11 @@ final class SystemClasses {
 
     private static FieldRequest unique(Map<String, String> ids, String code, String name, String attribute) {
         return new FieldRequest(null, code, name, ids.get(attribute), false, true, true, false, true, true);
+    }
+
+    private static FieldRequest multiple(Map<String, String> ids, String code, String name, String attribute,
+            boolean listed) {
+        return new FieldRequest(null, code, name, ids.get(attribute), false, false, false, true, false, listed);
     }
 
     private static FieldRequest field(Map<String, String> ids, String code, String name, String attribute,

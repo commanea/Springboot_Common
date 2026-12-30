@@ -47,6 +47,12 @@
             <artifactId>mybatis-spring-boot-starter</artifactId>
             <version>4.1.0</version>
         </dependency>
+        <!-- 서식 있는 글의 HTML을 정화한다. -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.24.1</version>
+        </dependency>
 
         <!-- 실행할 때 프로파일로 고르는 DB. 쓰지 않는 DB의 항목은 지워도 된다. -->
         <dependency>

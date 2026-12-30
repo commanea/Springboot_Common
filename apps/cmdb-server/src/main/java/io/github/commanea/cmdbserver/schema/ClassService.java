@@ -247,8 +247,8 @@ public class ClassService {
         if (field.unique() && (!field.dataType().supportsUnique() || field.multiple())) {
             throw ApiException.invalid(path, "중복 금지는 짧은 글, 숫자, 날짜, 일시의 단일 값에만 쓸 수 있습니다.");
         }
-        if (field.searchable() && field.dataType() != DataType.TEXT) {
-            throw ApiException.invalid(path, "검색은 짧은 글 속성에만 쓸 수 있습니다.");
+        if (field.searchable() && !field.dataType().supportsSearch()) {
+            throw ApiException.invalid(path, "검색은 짧은 글과 서식 있는 글 속성에만 쓸 수 있습니다.");
         }
     }
 

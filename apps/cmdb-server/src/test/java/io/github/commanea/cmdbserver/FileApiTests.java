@@ -14,8 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 
 /** 파일의 테스트. */
@@ -96,17 +94,5 @@ class FileApiTests extends ApiTestSupport {
         assertThat(download(admin, removed).getStatus()).isEqualTo(404);
         assertThat(download(admin, recent).getStatus()).isEqualTo(200);
         assertThat(download(admin, attached).getStatus()).isEqualTo(200);
-    }
-
-    private Response upload(String token, String name, String content) throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", name, "text/html",
-                content.getBytes(StandardCharsets.UTF_8));
-        return toResponse(mockMvc.perform(MockMvcRequestBuilders.multipart("/api/v1/files").file(file)
-                .header("Authorization", "Bearer " + token)).andReturn().getResponse());
-    }
-
-    private MockHttpServletResponse download(String token, String fileId) throws Exception {
-        return mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/files/" + fileId + "/content")
-                .header("Authorization", "Bearer " + token)).andReturn().getResponse();
     }
 }
