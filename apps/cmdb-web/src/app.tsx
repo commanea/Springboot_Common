@@ -3,19 +3,23 @@ import { Component, type ReactNode, Suspense, useCallback, useEffect, useState }
 import { Outlet, Route, Routes, useNavigate } from 'react-router'
 import { AppLayout } from '@/components/app-layout'
 import { EmptyState, ErrorState, Loading } from '@/components/feedback'
+import { AuditPage } from '@/features/audit/audit-page'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { LoginPage } from '@/features/auth/login-page'
 import { PasswordForm } from '@/features/auth/password-form'
+import { CodesPage } from '@/features/codes/codes-page'
+import { HomePage } from '@/features/home-page'
 import { ObjectDetailPage } from '@/features/objects/object-detail-page'
 import { ObjectFormPage } from '@/features/objects/object-form-page'
 import { ObjectListPage } from '@/features/objects/object-list-page'
 import { AttributesPage } from '@/features/schema/attributes-page'
 import { ClassEditorPage } from '@/features/schema/class-editor-page'
 import { ClassesPage } from '@/features/schema/classes-page'
+import { MySessionsPage } from '@/features/sessions/my-sessions-page'
+import { SessionsPage } from '@/features/sessions/sessions-page'
 import { api, refreshSession, setSessionEndHandler } from '@/lib/api'
 import { useClasses, useMe } from '@/lib/queries'
 import { usePermissions } from '@/lib/permissions'
-import { HomePage } from '@/features/home-page'
 
 type Session = { state: 'checking' | 'in' } | { state: 'out'; notice?: string } | { state: 'error'; error: Error }
 
@@ -91,6 +95,10 @@ function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPas
         <Route path="objects/:classCode/new" element={<ObjectFormPage />} />
         <Route path="objects/:classCode/:id" element={<ObjectDetailPage />} />
         <Route path="objects/:classCode/:id/edit" element={<ObjectFormPage />} />
+        <Route path="codes" element={<CodesPage />} />
+        <Route path="sessions" element={<SessionsPage />} />
+        <Route path="me/sessions" element={<MySessionsPage />} />
+        <Route path="audit-logs" element={<AuditPage />} />
         <Route path="*" element={<EmptyState title="없는 화면입니다">주소를 확인해 주세요.</EmptyState>} />
       </Route>
     </Routes>

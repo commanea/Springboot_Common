@@ -41,6 +41,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class ObjectService {
 
+    private static final int MAX_ALL = 2000;
+
     private final CiObjectMapper objectMapper;
     private final ObjectReader objectReader;
     private final ObjectValidator objectValidator;
@@ -70,6 +72,27 @@ public class ObjectService {
         this.auditService = auditService;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
+    }
+
+    /**
+     * 클래스의 객체를 나누지 않고 모두 조회한다. 부서나 메뉴처럼 전체를 한 화면에 보여 줄 때 쓴다.
+     *
+     * @param classCode 클래스 코드
+     * @param filters   {@code 항목:연산:값} 형식의 조건
+     * @param sort      정렬
+     * @return 객체
+     */
+    @Transactional(readOnly = true)
+    public List<ObjectView> all(String classCode, List<String> filters, String sort) {
+        ClassCatalog catalog = catalogLoader.load();
+        CiClass ciClass = catalog.require(classCode);
+        accessGuard.require(ciClass, Action.READ);
+        long total = objectMapper.count(criteriaParser.parse(List.of(ciClass), catalog.fields(ciClass), null,
+                filters, sort, new PageRequest(0, 1)));
+        if (total > MAX_ALL) {
+            throw ApiException.conflict("객체가 " + MAX_ALL + "개를 넘어 한꺼번에 볼 수 없습니다. 목록에서 찾아 주세요.");
+        }
+        return objectReader.readAll(catalog, classCode, filters, sort);
     }
 
     /**
@@ -163,6 +186,18 @@ public class ObjectService {
         fileService.detachExcept(id, fileIds(after));
         applyAfter(change);
         return finish(catalog, change);
+    }
+
+    /**
+     * 여러 객체를 한꺼번에 수정한다. 하나라도 실패하면 모두 되돌린다.
+     *
+     * @param request 객체별 수정 내용
+     * @return 수정한 객체
+     */
+    @Transactional
+    public List<ObjectView> updateAll(BulkUpdateRequest request) {
+        return request.items().stream()
+                .map(item -> update(item.id(), new ObjectRequest(item.values(), item.version()))).toList();
     }
 
     /**

@@ -26,6 +26,8 @@ interface AccountMapper {
 
     void recordSuccess(@Param("userId") String userId, @Param("now") Instant now);
 
+    void unlock(String userId);
+
     void insertPasswordHistory(@Param("id") String id, @Param("userId") String userId, @Param("hash") String hash,
             @Param("now") Instant now);
 

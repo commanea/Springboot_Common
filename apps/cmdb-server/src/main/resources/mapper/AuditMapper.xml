@@ -8,4 +8,32 @@
         VALUES (#{id}, #{occurredAt}, #{eventType}, #{success}, #{actorId}, #{actorName}, #{clientIp},
                 #{targetType}, #{targetId}, #{detail})
     </insert>
+
+    <sql id="condition">
+        <where>
+            <if test="from != null">AND a.occurred_at &gt;= #{from}</if>
+            <if test="to != null">AND a.occurred_at &lt; #{to}</if>
+            <if test="event != null">AND a.event_type = #{event}</if>
+            <if test="success != null">AND a.success_yn = #{success}</if>
+            <if test="keyword != null">
+                AND (LOWER(a.actor_name) LIKE #{keyword} ESCAPE '!' OR LOWER(a.client_ip) LIKE #{keyword} ESCAPE '!'
+                     OR a.target_id = #{targetId})
+            </if>
+        </where>
+    </sql>
+
+    <select id="search" resultType="io.github.commanea.cmdbserver.audit.AuditView">
+        SELECT a.id, a.occurred_at, a.event_type, a.success_yn AS success, a.actor_id, a.actor_name, a.client_ip,
+               a.target_type, a.target_id, o.name AS target_name, a.detail
+        FROM sys_audit_log a
+        LEFT JOIN cm_object o ON o.id = a.target_id
+        <include refid="condition"/>
+        ORDER BY a.occurred_at DESC, a.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM sys_audit_log a
+        <include refid="condition"/>
+    </select>
 </mapper>

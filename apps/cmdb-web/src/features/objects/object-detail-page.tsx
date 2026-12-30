@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
 import { keys, useClasses, useMe, useObject } from '@/lib/queries'
+import { AccountPanel } from './account-panel'
 import { GrantsPanel } from './grants-panel'
 import { HistoryPanel } from './history-panel'
 import { PasswordResetButton } from './password-reset-button'
@@ -32,6 +33,7 @@ export function ObjectDetailPage() {
   if (!ciClass) return <EmptyState title="볼 수 없는 클래스입니다">조회 권한이 없습니다.</EmptyState>
   const { definition, fields } = ciClass
   const isRole = data.classCode === 'Role'
+  const isUser = data.classCode === 'User'
 
   return (
     <>
@@ -48,7 +50,7 @@ export function ObjectDetailPage() {
           </>
         }
       >
-        {data.classCode === 'User' && can('security', 'UPDATE') && data.id !== me.id && <PasswordResetButton userId={data.id} name={data.name} />}
+        {isUser && can('security', 'UPDATE') && data.id !== me.id && <PasswordResetButton userId={data.id} name={data.name} />}
         {canClass(definition, 'DELETE') && (
           <ConfirmDialog
             trigger={
@@ -79,6 +81,7 @@ export function ObjectDetailPage() {
         <TabsList>
           <TabsTrigger value="values">정보</TabsTrigger>
           {isRole && can('security', 'READ') && <TabsTrigger value="grants">권한</TabsTrigger>}
+          {isUser && can('security', 'READ') && <TabsTrigger value="account">계정</TabsTrigger>}
           <TabsTrigger value="references">연결된 객체</TabsTrigger>
           <TabsTrigger value="history">변경 이력</TabsTrigger>
         </TabsList>
@@ -96,6 +99,9 @@ export function ObjectDetailPage() {
         </TabsContent>
         <TabsContent value="grants">
           <GrantsPanel roleId={data.id} />
+        </TabsContent>
+        <TabsContent value="account">
+          <AccountPanel userId={data.id} name={data.name} />
         </TabsContent>
         <TabsContent value="references">
           <ReferencesPanel objectId={data.id} />

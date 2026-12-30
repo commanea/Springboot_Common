@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState, ErrorState, FieldMessage, Loading, PageHeader } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,14 @@ import { keys, useClasses, useObject } from '@/lib/queries'
 import type { CiClass, CiObject, ObjectValues } from '@/lib/types'
 import { toFormValues, toRequestValues } from '@/lib/values'
 import { FieldInput } from './field-input'
+
+/** 이 화면을 여는 링크의 `state`로 넘기는 값. */
+interface FormOptions {
+  /** 처음에 채워 둘 값. */
+  values?: ObjectValues
+  /** 저장한 뒤에 돌아갈 주소. 없으면 상세 화면으로 간다. */
+  returnTo?: string
+}
 
 /** 클래스의 항목대로 만들어지는 객체 등록과 수정 화면. */
 export function ObjectFormPage() {
@@ -33,7 +41,10 @@ function ObjectForm({ ciClass, object }: { ciClass: CiClass; object?: CiObject }
   const { definition, fields } = ciClass
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [values, setValues] = useState<ObjectValues>(() => toFormValues(fields, object?.values ?? {}))
+  const options = (useLocation().state ?? {}) as FormOptions
+  const [values, setValues] = useState<ObjectValues>(() =>
+    toFormValues(fields, object?.values ?? { enabled: true, ...options.values }),
+  )
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, setPending] = useState(false)
 
@@ -50,7 +61,7 @@ function ObjectForm({ ciClass, object }: { ciClass: CiClass; object?: CiObject }
       await Promise.all([keys.menus, keys.me].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       queryClient.setQueryData(keys.object(saved.id), saved)
       toast.success('저장했습니다.')
-      navigate(`/objects/${saved.classCode}/${saved.id}`, { replace: true })
+      navigate(options.returnTo ?? `/objects/${saved.classCode}/${saved.id}`, { replace: true })
     } catch (e) {
       const fieldErrors = e instanceof ApiError ? e.fieldErrors : {}
       setErrors(fieldErrors)

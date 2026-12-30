@@ -165,3 +165,59 @@ export interface ObjectReference {
   className: string
   fieldName: string
 }
+
+/** 접속 중인 로그인 세션. */
+export interface LoginSession {
+  id: string
+  userId: string
+  userName: string
+  createdAt: string
+  lastUsedAt: string
+  expiresAt: string
+  clientIp: string | null
+  userAgent: string | null
+}
+
+/** 자기 세션의 목록. */
+export interface OwnSessions {
+  currentId: string
+  items: LoginSession[]
+}
+
+/** 계정의 상태. */
+export interface AccountStatus {
+  passwordIssued: boolean
+  mustChangePassword: boolean
+  lockedUntil: string | null
+  lastLoginAt: string | null
+}
+
+/** 감사 기록에 남는 사건. */
+export type AuditEvent =
+  | 'LOGIN'
+  | 'LOGOUT'
+  | 'TOKEN_REUSE'
+  | 'PASSWORD_CHANGE'
+  | 'PASSWORD_RESET'
+  | 'ACCESS_DENIED'
+  | 'GRANT_CHANGE'
+  | 'SESSION_REVOKE'
+  | 'ACCOUNT_UNLOCK'
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DELETE'
+
+/** 감사 기록 한 건. */
+export interface AuditEntry {
+  id: string
+  occurredAt: string
+  eventType: AuditEvent
+  success: boolean
+  actorId: string | null
+  actorName: string | null
+  clientIp: string | null
+  targetType: string | null
+  targetId: string | null
+  targetName: string | null
+  detail: string | null
+}
