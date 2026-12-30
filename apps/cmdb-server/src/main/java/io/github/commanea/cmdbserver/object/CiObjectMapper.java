@@ -18,6 +18,8 @@ interface CiObjectMapper {
 
     Optional<ObjectRow> findById(String id);
 
+    Optional<String> lock(String id);
+
     List<ValueRow> findValues(@Param("objectIds") List<String> objectIds);
 
     List<ValueRow> findValuesOfField(String fieldId);

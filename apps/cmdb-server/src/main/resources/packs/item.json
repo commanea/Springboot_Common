@@ -80,7 +80,7 @@
       "code": "StockMovement",
       "name": "입출고 이력",
       "icon": "history",
-      "description": "아이템이 들어오고 나간 기록",
+      "description": "아이템이 들어오고 나간 기록. 등록하면 재고 수량이 바뀝니다.",
       "sortOrder": 60,
       "fields": [
         {
