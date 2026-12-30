@@ -1,6 +1,7 @@
 package io.github.commanea.cmdbserver.graph;
 
 import java.util.List;
+import java.util.Set;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -24,5 +25,6 @@ interface GraphMapper {
     }
 
     List<Link> findLinks(@Param("ids") List<String> ids, @Param("classIds") List<String> classIds,
+            @Param("hiddenFieldIds") Set<String> hiddenFieldIds,
             @Param("outgoing") boolean outgoing, @Param("size") int size);
 }

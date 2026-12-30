@@ -3,6 +3,7 @@ package io.github.commanea.cmdbserver.access;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
 import io.github.commanea.cmdbserver.schema.CiClass;
+import io.github.commanea.cmdbserver.schema.ClassField;
 import java.util.Collection;
 import org.springframework.stereotype.Component;
 
@@ -50,6 +51,17 @@ public class AccessGuard {
      */
     public boolean can(CiClass ciClass, Action action) {
         return currentUserProvider.require().permissions().allows(ciClass, action);
+    }
+
+    /**
+     * 항목의 값을 보거나 고칠 권한이 있는지 알려 준다. 클래스 권한은 따로 확인한다.
+     *
+     * @param field  항목
+     * @param action 조회나 수정
+     * @return 권한이 있으면 {@code true}
+     */
+    public boolean can(ClassField field, Action action) {
+        return currentUserProvider.require().permissions().allows(field, action);
     }
 
     /**

@@ -106,8 +106,8 @@ public class CommentService {
     }
 
     private PageResponse<ObjectView> find(String postId, PageRequest page) {
-        return objectStore.search(CLASS_CODE, ciClass -> true, null, List.of(POST + ":eq:" + postId), "createdAt",
-                page);
+        return objectStore.search(CLASS_CODE, ciClass -> true, field -> true, null,
+                List.of(POST + ":eq:" + postId), "createdAt", page);
     }
 
     private Board requireBoardOf(String postId) {

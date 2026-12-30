@@ -240,6 +240,8 @@
     {"name": "상태별 자산", "target": "Asset", "view": "BAR", "sortOrder": 30, "groupField": "status"},
     {"name": "종류별 자산", "target": "Asset", "view": "BAR", "sortOrder": 40},
     {"name": "부서별 자산", "target": "Asset", "view": "BAR", "sortOrder": 50, "groupField": "department"},
-    {"name": "최근에 바뀐 자산", "target": "Asset", "view": "RECENT", "sortOrder": 60}
+    {"name": "최근에 바뀐 자산", "target": "Asset", "view": "RECENT", "sortOrder": 60},
+    {"name": "보증 만료 30일 전", "target": "Asset", "view": "DUE", "sortOrder": 45, "watchField": "warrantyUntil", "days": 30},
+    {"name": "사용권 만료 60일 전", "target": "Software", "view": "DUE", "sortOrder": 46, "watchField": "expiresOn", "days": 60}
   ]
 }

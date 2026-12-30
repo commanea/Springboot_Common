@@ -165,7 +165,8 @@ final class SystemClasses {
         return ciClass("Post", "게시글", "file-text", 80, List.of(
                 title(ids, "title", "제목", false),
                 field(ids, "board", "게시판", "refBoard", true, true),
-                new FieldRequest(null, "content", "본문", ids.get("richText"), false, true, false, false, true, false),
+                new FieldRequest(null, "content", "본문", ids.get("richText"),
+                        false, true, false, false, true, false, false),
                 field(ids, "notice", "공지", "yesNo", false, true),
                 multiple(ids, "files", "첨부", "file", false)));
     }
@@ -178,12 +179,13 @@ final class SystemClasses {
      */
     static ClassRequest comment(Map<String, String> ids) {
         return ciClass("Comment", "댓글", "message-square", 90, List.of(
-                new FieldRequest(null, "content", "내용", ids.get("paragraph"), true, true, false, false, true, true),
+                new FieldRequest(null, "content", "내용", ids.get("paragraph"),
+                        true, true, false, false, true, true, false),
                 field(ids, "post", "게시글", "refPost", true, true)));
     }
 
     /** 위젯의 모양. */
-    static final AttributeRequest WIDGET_VIEW = text("widgetView", "위젯 모양", 20, "NUMBER|BAR|RECENT");
+    static final AttributeRequest WIDGET_VIEW = text("widgetView", "위젯 모양", 20, "NUMBER|BAR|RECENT|DUE|SHORTAGE");
 
     /**
      * 첫 화면의 위젯 클래스를 만든다.
@@ -200,6 +202,20 @@ final class SystemClasses {
                 field(ids, "sumField", "합계 항목", "codeText", false, true),
                 field(ids, "sortOrder", "순서", "sortNumber", false, true),
                 field(ids, "enabled", "사용", "yesNo", true, true)));
+    }
+
+    /**
+     * 위젯이 조건에 맞는 객체를 알리는 데 쓰는 항목을 만든다.
+     *
+     * @param ids 속성 코드별 ID
+     * @return 항목
+     */
+    static List<FieldRequest> alertFields(Map<String, String> ids) {
+        return List.of(
+                field(ids, "watchField", "살필 항목", "codeText", false, false),
+                field(ids, "limitField", "기준 항목", "codeText", false, false),
+                field(ids, "days", "며칠 전부터", "sortNumber", false, false),
+                multiple(ids, "mailRoles", "메일을 받을 역할", "refRole", false));
     }
 
     /**
@@ -227,20 +243,21 @@ final class SystemClasses {
     }
 
     private static FieldRequest title(Map<String, String> ids, String code, String name, boolean unique) {
-        return new FieldRequest(null, code, name, ids.get("text"), true, true, unique, false, true, true);
+        return new FieldRequest(null, code, name, ids.get("text"), true, true, unique, false, true, true, false);
     }
 
     private static FieldRequest unique(Map<String, String> ids, String code, String name, String attribute) {
-        return new FieldRequest(null, code, name, ids.get(attribute), false, true, true, false, true, true);
+        return new FieldRequest(null, code, name, ids.get(attribute), false, true, true, false, true, true, false);
     }
 
     private static FieldRequest multiple(Map<String, String> ids, String code, String name, String attribute,
             boolean listed) {
-        return new FieldRequest(null, code, name, ids.get(attribute), false, false, false, true, false, listed);
+        return new FieldRequest(null, code, name, ids.get(attribute), false, false, false, true, false, listed, false);
     }
 
     private static FieldRequest field(Map<String, String> ids, String code, String name, String attribute,
             boolean required, boolean listed) {
-        return new FieldRequest(null, code, name, ids.get(attribute), false, required, false, false, false, listed);
+        return new FieldRequest(null, code, name, ids.get(attribute), false, required, false, false, false, listed,
+                false);
     }
 }

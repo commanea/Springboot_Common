@@ -22,6 +22,8 @@ interface FileMapper {
     void detachExcept(@Param("objectId") String objectId, @Param("keep") Set<String> keep,
             @Param("now") Instant now);
 
+    List<String> findFieldIds(String fileId);
+
     int countDetachedFrom(@Param("id") String id, @Param("objectId") String objectId);
 
     List<StoredFile> findOrphans(@Param("before") Instant before,

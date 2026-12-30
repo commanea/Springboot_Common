@@ -46,6 +46,7 @@ public record ClassRequest(
      * @param multiple    여러 값 여부
      * @param searchable  검색 여부
      * @param listed      목록 표시 여부
+     * @param restricted  따로 권한을 받은 역할만 보고 고칠 수 있는 항목인지 여부
      */
     public record FieldRequest(
             String id,
@@ -57,6 +58,7 @@ public record ClassRequest(
             boolean unique,
             boolean multiple,
             boolean searchable,
-            boolean listed) {
+            boolean listed,
+            boolean restricted) {
     }
 }

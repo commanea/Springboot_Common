@@ -139,7 +139,8 @@ final class ReferenceLabels {
     private List<String> keyFields(List<CiClass> classes) {
         Set<String> ids = classes.stream()
                 .map(ciClass -> catalog.fields(ciClass).stream()
-                        .filter(field -> field.unique() && !field.title() && field.dataType() == DataType.TEXT)
+                        .filter(field -> field.unique() && !field.title() && field.dataType() == DataType.TEXT
+                                && accessGuard.can(field, Action.READ))
                         .map(ClassField::id).findFirst())
                 .flatMap(Optional::stream).collect(Collectors.toSet());
         return List.copyOf(ids);

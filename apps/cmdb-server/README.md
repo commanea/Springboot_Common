@@ -79,6 +79,7 @@ YAML 대신 환경 변수로도 지정할 수 있습니다.
 | `CMDB_MAIL_HOST`, `CMDB_MAIL_PORT` | 메일 서버. 지정하면 비밀번호 재설정과 계정 알림 메일을 보냄 | 없음, `587` |
 | `CMDB_MAIL_USERNAME`, `CMDB_MAIL_PASSWORD`, `CMDB_MAIL_FROM` | 메일 계정과 보내는 주소 | 없음 |
 | `CMDB_MAIL_AUTH`, `CMDB_MAIL_TLS` | 메일 서버의 로그인과 STARTTLS 사용 여부 | `true` |
+| `CMDB_ALERT_CRON`, `CMDB_TIME_ZONE` | 알림 메일을 보내는 때(초 분 시 일 월 요일)와 시간대 | `0 0 8 * * *`, `Asia/Seoul` |
 | `CMDB_PUBLIC_URL` | 사용자가 접속하는 화면 주소. 메일의 링크에 씀. 예: `https://cmdb.example.com` | 없음 |
 | `CMDB_API_DOCS` | API 문서를 열지 여부. `/swagger-ui/index.html` | `false` |
 | `CMDB_METRICS_TOKEN` | `/actuator/prometheus`를 볼 때 보낼 토큰. 없으면 아무도 볼 수 없음 | 없음 |

@@ -22,7 +22,8 @@ interface Row {
   resource: string
   name: string
   description?: string
-  readOnly?: boolean
+  /** 줄 수 있는 동작. 없으면 모두 줄 수 있다. */
+  actions?: Action[]
 }
 
 /** 역할에 자원별 권한을 주는 표. */
@@ -51,12 +52,22 @@ function GrantsTable({ roleId, saved }: { roleId: string; saved: Grant[] }) {
     { resource: 'schema', name: '데이터 모델', description: '속성과 클래스' },
     { resource: 'security', name: '보안', description: '사용자, 역할, 권한, 비밀번호 발급' },
     { resource: 'board', name: '게시판 관리', description: '게시판, 남의 글과 댓글, 공지' },
-    { resource: 'audit', name: '감사 기록', description: '조회만', readOnly: true },
-    ...classes.map(({ definition }) => ({
-      resource: `class:${definition.code}`,
-      name: definition.name,
-      readOnly: definition.code in DEDICATED_RESOURCES,
-    })),
+    { resource: 'audit', name: '감사 기록', description: '조회만', actions: ['READ'] },
+    ...classes.flatMap(({ definition, fields }): Row[] => [
+      {
+        resource: `class:${definition.code}`,
+        name: definition.name,
+        actions: definition.code in DEDICATED_RESOURCES ? ['READ'] : undefined,
+      },
+      ...fields
+        .filter((field) => field.restricted && field.classCode === definition.code)
+        .map((field): Row => ({
+          resource: `field:${field.id}`,
+          name: `${definition.name}의 ${field.name}`,
+          description: '제한한 항목',
+          actions: ['READ', 'UPDATE'],
+        })),
+    ]),
   ]
   const toggle = (key: string, checked: boolean) => {
     const next = new Set(selected)
@@ -100,7 +111,7 @@ function GrantsTable({ roleId, saved }: { roleId: string; saved: Grant[] }) {
                 const key = toKey({ resource: row.resource, action })
                 return (
                   <TableCell key={action} className="text-center">
-                    {(!row.readOnly || action === 'READ') && (
+                    {(!row.actions || row.actions.includes(action)) && (
                       <Checkbox
                         aria-label={`${row.name} ${ACTION_LABELS[action]}`}
                         disabled={!editable}

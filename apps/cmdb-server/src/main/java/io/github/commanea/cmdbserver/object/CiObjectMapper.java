@@ -5,6 +5,7 @@ import io.github.commanea.cmdbserver.object.value.ValueRow;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -53,9 +54,10 @@ interface CiObjectMapper {
     void deleteUniqueOfField(String fieldId);
 
     List<ObjectReference> findReferences(@Param("objectId") String objectId, @Param("classIds") List<String> classIds,
-            @Param("offset") int offset, @Param("size") int size);
+            @Param("hiddenFieldIds") Set<String> hiddenFieldIds, @Param("offset") int offset, @Param("size") int size);
 
-    long countReferences(@Param("objectId") String objectId, @Param("classIds") List<String> classIds);
+    long countReferences(@Param("objectId") String objectId, @Param("classIds") List<String> classIds,
+            @Param("hiddenFieldIds") Set<String> hiddenFieldIds);
 
     int countOtherReferences(String objectId);
 

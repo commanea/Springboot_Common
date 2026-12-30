@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDateTime, formatNumber } from '@/lib/labels'
-import type { Widget, WidgetBar } from '@/lib/types'
+import type { Widget, WidgetBar, WidgetWatch } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 /** 위젯 하나. 막대와 숫자를 누르면 그 조건의 목록으로 간다. */
@@ -22,6 +22,7 @@ export function WidgetCard({ widget, action }: { widget: Widget; action?: ReactN
       )}
       {widget.view === 'BAR' && <Bars widget={widget} />}
       {widget.view === 'RECENT' && <Recent widget={widget} />}
+      {widget.watch && <Watch widget={widget} watch={widget.watch} />}
     </section>
   )
 }
@@ -85,5 +86,41 @@ function Recent({ widget }: { widget: Widget }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** 조건에 맞는 객체를 급한 것부터 보여 준다. 날짜는 같은 조건의 목록으로 이어진다. */
+function Watch({ widget, watch }: { widget: Widget; watch: WidgetWatch }) {
+  if (watch.items.length === 0) return <p className="py-4 text-muted-foreground">해당하는 항목이 없습니다.</p>
+  const rest = widget.total - watch.items.length
+  const query = new URLSearchParams([
+    ['filter', `${watch.field}:gte:${watch.from}`],
+    ['filter', `${watch.field}:lte:${watch.until}`],
+    ['sort', watch.field],
+  ])
+  return (
+    <>
+      <ul className="divide-y">
+        {watch.items.map((item) => (
+          <li key={item.id} className="flex items-baseline justify-between gap-3 py-2">
+            <Link to={`/objects/${item.classCode}/${item.id}`} className="min-w-0 truncate font-medium text-primary hover:underline">
+              {item.name}
+            </Link>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {watch.fieldName} {item.limit !== null ? formatNumber(Number(item.value)) : item.value.length > 10 ? formatDateTime(item.value) : item.value}
+              {item.limit !== null && ` / ${watch.limitName} ${formatNumber(Number(item.limit))}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {rest > 0 &&
+        (watch.from ? (
+          <Link to={`/objects/${widget.classCode}?${query}`} className="pt-2 text-xs text-primary hover:underline">
+            {formatNumber(rest)}건 더 보기
+          </Link>
+        ) : (
+          <p className="pt-2 text-xs text-muted-foreground">외 {formatNumber(rest)}건</p>
+        ))}
+    </>
   )
 }

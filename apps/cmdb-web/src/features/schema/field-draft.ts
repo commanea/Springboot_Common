@@ -8,6 +8,7 @@ export const FIELD_FLAGS = [
   { name: 'multiple', label: '여러 값' },
   { name: 'searchable', label: '검색' },
   { name: 'listed', label: '목록' },
+  { name: 'restricted', label: '제한' },
 ] as const
 
 /** 옵션의 이름. */
@@ -39,15 +40,16 @@ export function emptyField(flags: Partial<Record<FieldFlag, boolean>> = {}): Fie
     multiple: false,
     searchable: false,
     listed: false,
+    restricted: false,
     ...flags,
   }
 }
 
 /** 저장된 항목을 고칠 수 있는 형식으로 바꾼다. */
 export function toDraft(field: ClassField): FieldDraft {
-  const { id, code, name, system, title, required, unique, multiple, searchable, listed } = field
+  const { id, code, name, system, title, required, unique, multiple, searchable, listed, restricted } = field
   const attribute = { id: field.attributeId, name: field.attributeName, dataType: field.dataType }
-  return { key: id, id, code, name, system, title, required, unique, multiple, searchable, listed, attribute }
+  return { key: id, id, code, name, system, title, required, unique, multiple, searchable, listed, restricted, attribute }
 }
 
 /** 서버에 보낼 형식으로 바꾼다. */
@@ -68,7 +70,9 @@ export function canEnable(field: FieldDraft, flag: FieldFlag): boolean {
     case 'multiple':
       return !field.title && !field.unique
     case 'required':
-      return !field.title
+      return !field.title && !field.restricted
+    case 'restricted':
+      return !field.title && !field.required
     default:
       return true
   }

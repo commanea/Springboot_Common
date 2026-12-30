@@ -178,6 +178,10 @@
         JOIN cm_class_field f ON f.id = v.field_id
         WHERE v.ref_object_id = #{objectId} AND o.class_id IN
         <foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+        <if test="hiddenFieldIds.size() > 0">
+            AND f.id NOT IN
+            <foreach collection="hiddenFieldIds" item="fieldId" open="(" separator="," close=")">#{fieldId}</foreach>
+        </if>
     </sql>
 
     <select id="findReferences" resultType="io.github.commanea.cmdbserver.object.ObjectReference">

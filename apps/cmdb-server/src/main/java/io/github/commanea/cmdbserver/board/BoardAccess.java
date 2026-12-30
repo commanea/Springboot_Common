@@ -40,7 +40,7 @@ class BoardAccess implements FileReadRule {
      */
     List<Board> readableBoards() {
         Set<String> roles = currentRoles();
-        return objectStore.all(Board.CLASS_CODE, List.of(), "sortOrder").stream().map(Board::of)
+        return objectStore.all(Board.CLASS_CODE, field -> true, List.of(), "sortOrder").stream().map(Board::of)
                 .filter(board -> canRead(board, roles)).toList();
     }
 

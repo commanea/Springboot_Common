@@ -64,8 +64,9 @@ public class ExcelImportService {
             ClassCatalog catalog = catalogLoader.load();
             CiClass ciClass = catalog.require(classCode);
             ReferenceLabels labels = labelFactory.create(catalog);
-            ImportResult result = new ExcelImport(objectService, jsonMapper, catalog, ciClass, labels,
-                    new ExcelValues(labels, zone)).run(rows);
+            ImportResult result = new ExcelImport(objectService, jsonMapper, catalog, ciClass,
+                    catalog.fields(ciClass).stream().filter(field -> accessGuard.can(field, Action.READ)).toList(),
+                    labels, new ExcelValues(labels, zone)).run(rows);
             if (dryRun || !result.errors().isEmpty()) {
                 status.setRollbackOnly();
                 return result;

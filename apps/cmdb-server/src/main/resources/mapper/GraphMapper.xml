@@ -20,6 +20,10 @@
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
         AND o.class_id IN <include refid="classIds"/>
         AND r.class_id IN <include refid="classIds"/>
+        <if test="hiddenFieldIds.size() > 0">
+            AND f.id NOT IN
+            <foreach collection="hiddenFieldIds" item="fieldId" open="(" separator="," close=")">#{fieldId}</foreach>
+        </if>
         ORDER BY o.name, o.id, f.sort_order, r.id, f.id
         OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
     </select>

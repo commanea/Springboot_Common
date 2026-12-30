@@ -23,6 +23,10 @@
         SELECT o.class_id FROM cm_file f JOIN cm_object o ON o.id = f.object_id WHERE f.id = #{fileId}
     </select>
 
+    <select id="findFieldIds" resultType="string">
+        SELECT field_id FROM cm_object_value WHERE file_id = #{fileId}
+    </select>
+
     <update id="attach">
         UPDATE cm_file SET object_id = #{objectId}, detached_at = NULL, detached_from = NULL
         WHERE id = #{id} AND object_id IS NULL AND (created_by = #{userId} OR detached_from = #{objectId})

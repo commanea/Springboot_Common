@@ -38,7 +38,9 @@ export function ObjectFormPage() {
 }
 
 function ObjectForm({ ciClass, object }: { ciClass: CiClass; object?: CiObject }) {
-  const { definition, fields } = ciClass
+  const { definition } = ciClass
+  const { canField } = usePermissions()
+  const fields = ciClass.fields.filter((field) => canField(field, 'UPDATE'))
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const options = (useLocation().state ?? {}) as FormOptions

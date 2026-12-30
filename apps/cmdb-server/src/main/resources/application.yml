@@ -126,6 +126,10 @@ cmdb:
     orphan-ttl: 24h
     # 객체를 삭제하거나 첨부를 뺀 뒤 파일을 남겨 두는 기간. 그 안에 객체를 되살리면 첨부도 돌아온다.
     detached-ttl: 30d
+  alert:
+    # 알림 메일을 보내는 때(초 분 시 일 월 요일)와, 오늘이 며칠인지 정하는 시간대.
+    cron: ${CMDB_ALERT_CRON:0 0 8 * * *}
+    time-zone: ${CMDB_TIME_ZONE:Asia/Seoul}
   audit:
     # 감사 기록을 보관할 날수. 0이면 지우지 않는다. 365보다 작을 수 없다.
     retention-days: ${CMDB_AUDIT_RETENTION_DAYS:0}

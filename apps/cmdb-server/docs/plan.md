@@ -28,7 +28,7 @@
 | 4 | 자산관리, 아이템관리 기본 구성, 객체 관계도, 엑셀 가져오기와 내보내기, 대시보드 | [04-assets-items.md](specs/04-assets-items.md) | 완료 |
 | 5 | 2단계 인증, 메일로 비밀번호 재설정, API 문서, 지표와 알림, 백업 안내, 부하 시험 | [05-operations.md](specs/05-operations.md) | 완료 |
 | 6 | 조회 기록, 감사 기록 내보내기와 보관 기간, 비밀번호 만료, 휴면 계정, 관리자 접속 주소 제한, 되살리기, Docker, 로그 파일, 자동 테스트 | [06-security-operations.md](specs/06-security-operations.md) | 완료 |
-| 7 | 안전 재고와 보증 만료 알림, 항목별 권한 | | 예정 |
+| 7 | 안전 재고와 보증 만료 알림, 항목별 권한 | [07-watch-field-access.md](specs/07-watch-field-access.md) | 완료 |
 
 ## 설계 결정
 

@@ -237,7 +237,8 @@ public abstract class ApiTestSupport {
      */
     protected static Map<String, Object> field(String code, String attributeId, String... flags) {
         Map<String, Object> field = new HashMap<>(Map.of("code", code, "name", code, "attributeId", attributeId));
-        for (String flag : List.of("title", "required", "unique", "multiple", "searchable", "listed")) {
+        for (String flag : List.of("title", "required", "unique", "multiple", "searchable", "listed",
+                "restricted")) {
             field.put(flag, List.of(flags).contains(flag));
         }
         return field;

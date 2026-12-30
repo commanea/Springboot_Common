@@ -6,9 +6,11 @@ import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.schema.CiClass;
 import io.github.commanea.cmdbserver.schema.ClassCatalog;
 import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
+import io.github.commanea.cmdbserver.schema.ClassField;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,7 +74,7 @@ public class GrantService {
         accessGuard.requireCovering(touched);
         grantMapper.deleteByRole(roleId);
         grants.forEach(grant -> grantMapper.insert(roleId, grant));
-        auditService.record(AuditEvent.GRANT_CHANGE, true, "Role", roleId, describe(grants));
+        auditService.record(AuditEvent.GRANT_CHANGE, true, "Role", roleId, describe(catalog, grants));
         return grantMapper.findByRole(roleId);
     }
 
@@ -93,6 +95,14 @@ public class GrantService {
             }
             return;
         }
+        if (resource.startsWith(Resources.FIELD_PREFIX)) {
+            if (grant.action() != Action.READ && grant.action() != Action.UPDATE) {
+                throw ApiException.invalid("resource", "제한한 항목에는 조회와 수정만 허용할 수 있습니다.");
+            }
+            findField(catalog, resource).filter(ClassField::restricted)
+                    .orElseThrow(() -> ApiException.invalid("resource", "제한한 항목이 아닙니다."));
+            return;
+        }
         CiClass ciClass = resource.startsWith(Resources.CLASS_PREFIX)
                 ? catalog.find(resource.substring(Resources.CLASS_PREFIX.length())).orElse(null) : null;
         if (ciClass == null) {
@@ -103,7 +113,15 @@ public class GrantService {
         }
     }
 
-    private static String describe(Set<Grant> grants) {
-        return grants.stream().map(grant -> grant.resource() + ":" + grant.action()).sorted().toList().toString();
+    private static Optional<ClassField> findField(ClassCatalog catalog, String resource) {
+        return catalog.all().stream().flatMap(ciClass -> catalog.fields(ciClass).stream())
+                .filter(field -> resource.equals(Resources.ofField(field.id()))).findFirst();
+    }
+
+    /** 감사 기록에는 항목의 ID 대신 코드를 적는다. */
+    private static String describe(ClassCatalog catalog, Set<Grant> grants) {
+        return grants.stream().map(grant -> findField(catalog, grant.resource())
+                        .map(field -> Resources.FIELD_PREFIX + field.classCode() + "." + field.code())
+                        .orElse(grant.resource()) + ":" + grant.action()).sorted().toList().toString();
     }
 }

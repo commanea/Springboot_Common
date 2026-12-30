@@ -8,6 +8,7 @@ import io.github.commanea.cmdbserver.common.Ids;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
 import io.github.commanea.cmdbserver.schema.CiClass;
+import io.github.commanea.cmdbserver.schema.ClassCatalog;
 import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,6 +18,7 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -123,9 +125,11 @@ public class FileService {
             }
         } else {
             String classId = fileMapper.findOwnerClassId(id).orElseThrow(ApiException::notFound);
-            CiClass owner = catalogLoader.load().byId(classId);
+            ClassCatalog catalog = catalogLoader.load();
+            CiClass owner = catalog.byId(classId);
             if (readRules.stream().noneMatch(rule -> rule.canRead(owner.code(), file.objectId()))) {
                 accessGuard.require(owner, Action.READ);
+                requireFields(catalog, owner, fileMapper.findFieldIds(id));
             }
         }
         return new Download(file, fileStorage.load(file.storageKey()));
@@ -180,6 +184,14 @@ public class FileService {
                     log.warn("파일의 내용을 지우지 못했습니다: {}", file.storageKey(), e);
                 }
             }
+        }
+    }
+
+    /** 제한한 항목의 첨부는 그 항목을 볼 수 있어야 받는다. */
+    private void requireFields(ClassCatalog catalog, CiClass owner, List<String> fieldIds) {
+        if (catalog.fields(owner).stream().filter(field -> fieldIds.contains(field.id()))
+                .anyMatch(field -> !accessGuard.can(field, Action.READ))) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
         }
     }
 

@@ -1,8 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { ConfirmDialog, EmptyState, FieldMessage, PageHeader } from '@/components/feedback'
+import { ConfirmDialog, ErrorState, FieldMessage, Loading, PageHeader } from '@/components/feedback'
 import { Icon } from '@/components/icon'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -19,14 +19,19 @@ import { type FieldDraft, emptyField, toDraft, toRequest } from './field-draft'
 
 const NO_PARENT = '-'
 
+/** 클래스 하나와 모든 항목. 목록과 달리 권한이 없는 제한 항목도 나온다. */
+const useClass = (code: string | undefined) =>
+  useQuery({ queryKey: [...keys.classes, code], queryFn: () => api.get<CiClass>(`/classes/${code}`), enabled: code !== undefined })
+
 /** 클래스 등록과 수정 화면. */
 export function ClassEditorPage() {
   const { code } = useParams()
   const classes = useClasses().data ?? []
-  const current = classes.find((item) => item.definition.code === code)
-  if (code && !current) return <EmptyState title="클래스를 찾을 수 없습니다">삭제되었거나 주소가 틀렸습니다.</EmptyState>
+  const current = useClass(code)
+  if (code && current.isPending) return <Loading />
+  if (current.isError) return <ErrorState error={current.error} onRetry={current.refetch} />
   // 저장한 뒤에는 새 버전으로 양식을 다시 만든다.
-  return <ClassEditor key={`${code}-${current?.definition.version}`} classes={classes} current={current} />
+  return <ClassEditor key={`${code}-${current.data?.definition.version}`} classes={classes} current={current.data} />
 }
 
 function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiClass }) {
@@ -55,7 +60,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
   const set = (name: keyof typeof form, value: string | boolean) => setForm((state) => ({ ...state, [name]: value }))
 
   const parent = classes.find((item) => item.definition.code === form.parentCode)
-  const inherited = parent?.fields ?? []
+  const inherited = useClass(parent?.definition.code).data?.fields ?? []
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -88,7 +93,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
     <form onSubmit={submit}>
       <PageHeader
         title={current ? `${definition?.name} 클래스` : '클래스 만들기'}
-        description={definition?.system ? '시스템 클래스입니다. 시스템 항목은 이름과 순서, 검색, 목록 표시만 바꿀 수 있습니다.' : undefined}
+        description={definition?.system ? '시스템 클래스입니다. 시스템 항목은 이름과 순서, 검색, 목록 표시, 제한만 바꿀 수 있습니다.' : undefined}
       >
         {current && !definition?.system && can('schema', 'DELETE') && (
           <ConfirmDialog
@@ -179,7 +184,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
             추상 클래스 (객체를 직접 만들지 않고 하위 클래스의 공통 항목만 정합니다)
           </Label>
           <FieldMessage>{errors.abstractClass}</FieldMessage>
-          <Label className="mt-3 font-normal">
+          <Label className="mt-3 flex items-center gap-2 font-normal">
             <Checkbox checked={form.readAudited} onCheckedChange={(checked) => set('readAudited', checked === true)} />
             누가 조회했는지 감사 기록에 남깁니다. 하위 클래스에도 적용됩니다.
           </Label>
@@ -188,6 +193,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
           <h2 className="mb-1 text-base font-semibold">항목</h2>
           <p className="mb-3 text-muted-foreground">같은 속성에 다른 이름을 붙여 여러 번 쓸 수 있습니다. 대표 항목은 객체의 이름이 됩니다.</p>
           <FieldMessage>{errors.fields}</FieldMessage>
+          <p className="mb-3 text-muted-foreground">제한한 항목은 역할의 권한에서 따로 허용한 사람만 보고 고칩니다.</p>
           <FieldEditor inherited={inherited} fields={fields} errors={errors} editable={editable} onChange={setFields} />
         </section>
       </fieldset>

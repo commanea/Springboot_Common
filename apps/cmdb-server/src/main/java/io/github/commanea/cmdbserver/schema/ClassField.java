@@ -16,6 +16,7 @@ import java.math.BigDecimal;
  * @param multiple      값을 여러 개 가질 수 있는지 여부
  * @param searchable    검색어로 찾을 항목인지 여부
  * @param listed        목록에 보일 항목인지 여부
+ * @param restricted    따로 권한을 받은 역할만 보고 고칠 수 있는 항목인지 여부
  * @param system        시스템 항목 여부
  * @param sortOrder     순서
  * @param attributeId   속성 ID
@@ -29,7 +30,7 @@ import java.math.BigDecimal;
  * @param pattern       정규식
  */
 public record ClassField(String id, String classId, String classCode, String code, String name, boolean title,
-        boolean required, boolean unique, boolean multiple, boolean searchable, boolean listed, boolean system,
-        int sortOrder, String attributeId, String attributeName, DataType dataType, String refClassCode,
-        String codeGroup, Integer maxLength, BigDecimal minValue, BigDecimal maxValue, String pattern) {
+        boolean required, boolean unique, boolean multiple, boolean searchable, boolean listed, boolean restricted,
+        boolean system, int sortOrder, String attributeId, String attributeName, DataType dataType, String
+        refClassCode, String codeGroup, Integer maxLength, BigDecimal minValue, BigDecimal maxValue, String pattern) {
 }
