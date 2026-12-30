@@ -28,6 +28,14 @@ pom.xml     모든 프로젝트를 한꺼번에 빌드하는 설정
 
 프로젝트를 빼려면 `apps` 아래의 해당 폴더와 `apps/pom.xml`의 `<module>` 줄을 함께 지웁니다.
 
+## 프로젝트
+
+| 이름 | 내용 | 실행 |
+| --- | --- | --- |
+| [giro-relay-agent](apps/giro-relay-agent/README.md) | 데이터와 파일을 외부 시스템으로 보내는 에이전트 | `./mvnw spring-boot:run` |
+| [cmdb-server](apps/cmdb-server/README.md) | CMDB 솔루션의 서버 (포트 8090) | `./mvnw spring-boot:run` |
+| [cmdb-web](apps/cmdb-web/README.md) | CMDB 솔루션의 화면 (포트 5173, npm으로 빌드) | `npm install && npm run dev` |
+
 ## 프로젝트 하나만 내려받기
 
 `apps` 아래의 폴더는 각각 독립되어 있어 하나만 받아도 빌드, 실행, Claude Code 설정이 모두 동작합니다.

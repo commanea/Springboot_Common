@@ -13,6 +13,7 @@
 
 - `common`: 여러 프로젝트에서 재사용할 코드의 원본. 의존성으로 연결하지 않고 필요한 프로젝트에 복사해 쓴다.
 - `apps/<이름>`: 독립된 스프링부트 프로젝트. 폴더만 내려받아도 빌드와 실행, Claude Code 설정이 모두 동작해야 하므로 폴더 밖을 참조하지 않는다.
+- `apps/cmdb-web`: `cmdb-server`의 화면. Maven이 아닌 npm으로 빌드하므로 `apps/pom.xml`에 등록하지 않는다.
 - `tools`: `new-app`이 쓰는 도구와 새 프로젝트 템플릿.
 
 기본 패키지는 `io.github.commanea`이다.

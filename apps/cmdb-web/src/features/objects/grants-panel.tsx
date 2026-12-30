@@ -76,7 +76,7 @@ function GrantsTable({ roleId, saved }: { roleId: string; saved: Grant[] }) {
   }
   return (
     <>
-      <Table>
+      <Table className="min-w-[36rem]">
         <TableHeader>
           <TableRow>
             <TableHead>대상</TableHead>

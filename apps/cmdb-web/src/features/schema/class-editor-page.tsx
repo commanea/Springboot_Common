@@ -114,7 +114,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
           </Button>
         )}
       </PageHeader>
-      <fieldset disabled={!editable} className="space-y-6">
+      <fieldset disabled={!editable} className="min-w-0 space-y-6">
         <section className="grid gap-4 rounded-lg border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="class-name">이름</Label>

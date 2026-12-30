@@ -142,8 +142,8 @@ test('객체를 등록, 검색, 수정하고 이력을 확인한다', async ({ p
   await page.getByLabel(/^구매가/).fill('1500000')
   await page.getByRole('button', { name: '저장' }).click()
   await page.getByRole('tab', { name: '변경 이력' }).click()
-  await expect(page.locator('del')).toHaveText('1890000')
-  await expect(page.locator('ins')).toHaveText('1500000')
+  await expect(page.locator('del')).toHaveText('1,890,000')
+  await expect(page.locator('ins')).toHaveText('1,500,000')
 
   await page.goto(`/objects/${asset.code}`)
   await page.getByLabel('검색').fill('그램')
@@ -192,7 +192,7 @@ test('조회 권한만 받은 사용자는 보기만 한다', async ({ page, bro
   await page.getByRole('alertdialog').getByRole('button', { name: '발급' }).click()
   const temporary = await page.getByRole('status').textContent()
 
-  const context = await browser.newContext({ locale: 'ko-KR', baseURL: 'http://localhost:5173' })
+  const context = await browser.newContext()
   const other = await context.newPage()
   await login(other, viewer.id, temporary!)
   await changePassword(other, temporary!, viewer.password)

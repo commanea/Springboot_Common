@@ -9,7 +9,7 @@ import { toList } from '@/lib/values'
 function Single({ field, value, compact }: { field: ClassField; value: SingleValue; compact?: boolean }) {
   switch (field.dataType) {
     case 'NUMBER':
-      return <span className="tabular-nums">{formatNumber(Number(value))}</span>
+      return <span className="whitespace-nowrap tabular-nums">{formatNumber(Number(value))}</span>
     case 'BOOLEAN':
       return value ? '예' : '아니오'
     case 'DATETIME':

@@ -94,7 +94,7 @@ export function AttributesPage() {
               {attributes.data.items.map((attribute) => (
                 <TableRow key={attribute.id}>
                   <TableCell>
-                    <button type="button" className="font-medium text-primary hover:underline" onClick={() => setEditing(attribute)}>
+                    <button type="button" className="text-left font-medium text-primary hover:underline" onClick={() => setEditing(attribute)}>
                       {attribute.name}
                     </button>
                     {attribute.system && (

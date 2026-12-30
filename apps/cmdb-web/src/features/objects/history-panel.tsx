@@ -3,7 +3,7 @@ import { ErrorState, Loading } from '@/components/feedback'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { ACTION_LABELS, formatDateTime } from '@/lib/labels'
+import { ACTION_LABELS, formatDateTime, formatNumber } from '@/lib/labels'
 import { keys } from '@/lib/queries'
 import type { ClassField, FieldValue, ObjectHistory, Page } from '@/lib/types'
 import { isLinked, sameValue, toList } from '@/lib/values'
@@ -13,6 +13,7 @@ function plainText(field: ClassField, value: FieldValue | undefined) {
   const texts = toList(value).map((item) => {
     if (isLinked(item)) return item.name
     if (field.dataType === 'BOOLEAN') return item ? '예' : '아니오'
+    if (field.dataType === 'NUMBER') return formatNumber(Number(item))
     return field.dataType === 'DATETIME' ? formatDateTime(String(item)) : String(item)
   })
   return texts.join(', ') || '없음'
