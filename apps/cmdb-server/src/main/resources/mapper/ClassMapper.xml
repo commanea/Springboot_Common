@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.schema.ClassMapper">
+
+    <select id="findAll" resultType="io.github.commanea.cmdbserver.schema.CiClass">
+        SELECT id, code, name, description, icon, parent_id, abstract_yn AS abstract_class,
+               system_yn AS "system", sort_order, version, updated_at
+        FROM cm_class
+        ORDER BY system_yn, sort_order, name, id
+    </select>
+
+    <select id="findAllFields" resultType="io.github.commanea.cmdbserver.schema.ClassField">
+        SELECT f.id, f.class_id, c.code AS class_code, f.code, f.name, f.title_yn AS title,
+               f.required_yn AS required, f.unique_yn AS "unique", f.multiple_yn AS multiple,
+               f.searchable_yn AS searchable, f.listed_yn AS listed, f.system_yn AS "system", f.sort_order,
+               a.id AS attribute_id, a.name AS attribute_name, a.data_type, r.code AS ref_class_code,
+               a.code_group, a.max_length, a.min_value, a.max_value, a.pattern
+        FROM cm_class_field f
+        JOIN cm_class c ON c.id = f.class_id
+        JOIN cm_attribute a ON a.id = f.attribute_id
+        LEFT JOIN cm_class r ON r.id = a.ref_class_id
+    </select>
+
+    <insert id="insert">
+        <bind name="now" value="@java.time.Instant@now()"/>
+        INSERT INTO cm_class (id, code, name, description, icon, parent_id, abstract_yn, system_yn, sort_order,
+                              version, created_at, created_by, updated_at, updated_by)
+        VALUES (#{c.id}, #{c.code}, #{c.name}, #{c.description}, #{c.icon}, #{c.parentId}, #{c.abstractClass},
+                #{c.system}, #{c.sortOrder}, 0, #{now}, #{actor}, #{now}, #{actor})
+    </insert>
+
+    <update id="update">
+        <bind name="now" value="@java.time.Instant@now()"/>
+        UPDATE cm_class
+        SET name = #{c.name}, description = #{c.description}, icon = #{c.icon}, abstract_yn = #{c.abstractClass},
+            sort_order = #{c.sortOrder}, version = version + 1, updated_at = #{now}, updated_by = #{actor}
+        WHERE id = #{c.id} AND version = #{c.version}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM cm_class WHERE id = #{id} AND version = #{version}
+    </delete>
+
+    <insert id="insertField">
+        INSERT INTO cm_class_field (id, class_id, attribute_id, code, name, title_yn, required_yn, unique_yn,
+                                    multiple_yn, searchable_yn, listed_yn, system_yn, sort_order)
+        VALUES (#{id}, #{classId}, #{attributeId}, #{code}, #{name}, #{title}, #{required}, #{unique},
+                #{multiple}, #{searchable}, #{listed}, #{system}, #{sortOrder})
+    </insert>
+
+    <update id="updateField">
+        UPDATE cm_class_field
+        SET name = #{name}, title_yn = #{title}, required_yn = #{required}, unique_yn = #{unique},
+            multiple_yn = #{multiple}, searchable_yn = #{searchable}, listed_yn = #{listed}, sort_order = #{sortOrder}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteField">
+        DELETE FROM cm_class_field WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteFieldsOf">
+        DELETE FROM cm_class_field WHERE class_id = #{classId}
+    </delete>
+
+    <select id="countObjects" resultType="int">
+        SELECT COUNT(*) FROM cm_object WHERE class_id = #{classId}
+    </select>
+
+    <select id="countReferencingAttributes" resultType="int">
+        SELECT COUNT(*) FROM cm_attribute WHERE ref_class_id = #{classId}
+    </select>
+
+    <select id="countValues" resultType="int">
+        SELECT COUNT(*) FROM cm_object_value WHERE field_id = #{fieldId}
+    </select>
+
+    <select id="countExtraValues" resultType="int">
+        SELECT COUNT(*) FROM cm_object_value WHERE field_id = #{fieldId} AND seq > 0
+    </select>
+</mapper>

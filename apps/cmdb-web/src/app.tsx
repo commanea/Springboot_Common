@@ -1,0 +1,126 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { Component, type ReactNode, Suspense, useCallback, useEffect, useState } from 'react'
+import { Outlet, Route, Routes, useNavigate } from 'react-router'
+import { AppLayout } from '@/components/app-layout'
+import { EmptyState, ErrorState, Loading } from '@/components/feedback'
+import { AuthLayout } from '@/features/auth/auth-layout'
+import { LoginPage } from '@/features/auth/login-page'
+import { PasswordForm } from '@/features/auth/password-form'
+import { ObjectDetailPage } from '@/features/objects/object-detail-page'
+import { ObjectFormPage } from '@/features/objects/object-form-page'
+import { ObjectListPage } from '@/features/objects/object-list-page'
+import { AttributesPage } from '@/features/schema/attributes-page'
+import { ClassEditorPage } from '@/features/schema/class-editor-page'
+import { ClassesPage } from '@/features/schema/classes-page'
+import { api, refreshSession, setSessionEndHandler } from '@/lib/api'
+import { useClasses, useMe } from '@/lib/queries'
+import { usePermissions } from '@/lib/permissions'
+import { HomePage } from '@/features/home-page'
+
+type Session = { state: 'checking' | 'in' } | { state: 'out'; notice?: string } | { state: 'error'; error: Error }
+
+/** 로그인 상태를 정하고 그에 맞는 화면을 보여 준다. */
+export function App() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [session, setSession] = useState<Session>({ state: 'checking' })
+
+  const end = useCallback(
+    (notice?: string) => {
+      setSession({ state: 'out', notice })
+      // 다음 사용자가 앞 사용자의 데이터를 보지 못하게 한다.
+      queryClient.clear()
+    },
+    [queryClient],
+  )
+  const check = useCallback(() => {
+    refreshSession()
+      .then((active) => setSession(active ? { state: 'in' } : { state: 'out' }))
+      .catch((error: Error) => setSession({ state: 'error', error }))
+  }, [])
+  useEffect(() => {
+    setSessionEndHandler(() => end('로그인이 끝났습니다. 다시 로그인해 주세요.'))
+    check()
+  }, [check, end])
+
+  if (session.state === 'checking') return null
+  if (session.state === 'error') {
+    return (
+      <div className="mx-auto max-w-md p-6 pt-24">
+        <ErrorState error={session.error} onRetry={check} />
+      </div>
+    )
+  }
+  if (session.state === 'out') return <LoginPage notice={session.notice} onLogin={() => setSession({ state: 'in' })} />
+
+  const logout = async () => {
+    await api.logout()
+    end()
+    navigate('/')
+  }
+  const passwordChanged = () => end('비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.')
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={null}>
+        <SignedIn onLogout={logout} onPasswordChanged={passwordChanged} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
+
+function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPasswordChanged: () => void }) {
+  const me = useMe()
+  if (me.mustChangePassword) {
+    return (
+      <AuthLayout title="비밀번호를 바꿔 주세요" description="임시 비밀번호로 로그인했습니다. 바꾼 뒤에 다른 기능을 쓸 수 있습니다.">
+        <PasswordForm onChanged={onPasswordChanged} />
+      </AuthLayout>
+    )
+  }
+  return (
+    <Routes>
+      <Route element={<AppLayout onLogout={onLogout} onPasswordChanged={onPasswordChanged} />}>
+        <Route index element={<HomePage />} />
+        <Route element={<SchemaOnly />}>
+          <Route path="attributes" element={<AttributesPage />} />
+          <Route path="classes" element={<ClassesPage />} />
+          <Route path="classes/new" element={<ClassEditorPage />} />
+          <Route path="classes/:code" element={<ClassEditorPage />} />
+        </Route>
+        <Route path="objects/:classCode" element={<ObjectListPage />} />
+        <Route path="objects/:classCode/new" element={<ObjectFormPage />} />
+        <Route path="objects/:classCode/:id" element={<ObjectDetailPage />} />
+        <Route path="objects/:classCode/:id/edit" element={<ObjectFormPage />} />
+        <Route path="*" element={<EmptyState title="없는 화면입니다">주소를 확인해 주세요.</EmptyState>} />
+      </Route>
+    </Routes>
+  )
+}
+
+/** 데이터 모델 화면은 클래스를 모두 받은 뒤에 연다. */
+function SchemaOnly() {
+  const { can } = usePermissions()
+  const classes = useClasses()
+  if (!can('schema', 'READ')) return <EmptyState title="권한이 없습니다">데이터 모델 조회 권한이 필요합니다.</EmptyState>
+  if (classes.isPending) return <Loading />
+  if (classes.isError) return <ErrorState error={classes.error} onRetry={classes.refetch} />
+  return <Outlet />
+}
+
+/** 화면을 그리다 난 오류를 빈 화면 대신 안내로 바꾼다. */
+class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {}
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="mx-auto max-w-md p-6 pt-24">
+        <ErrorState error={this.state.error} onRetry={() => window.location.reload()} />
+      </div>
+    )
+  }
+}

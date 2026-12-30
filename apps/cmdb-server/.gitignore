@@ -1,0 +1,42 @@
+# Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# VS Code, Cursor, Eclipse
+.vscode/
+.cursor/
+.classpath
+.project
+.settings/
+bin/
+
+# 소스 폴더 안에서 같은 이름을 쓰는 패키지는 제외하지 않는다
+!**/src/**/target/
+!**/src/**/bin/
+!**/src/**/out/
+
+# Claude Code의 개인 설정
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# 운영체제
+.DS_Store
+Thumbs.db
+
+# 로그, 비밀 설정
+*.log
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+application-secret.yml
+application-secret.properties
+
+# 로컬 DB와 업로드 파일
+data/

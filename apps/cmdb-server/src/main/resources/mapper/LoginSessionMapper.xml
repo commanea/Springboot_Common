@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.auth.LoginSessionMapper">
+
+    <sql id="select">
+        SELECT id, user_id, current_hash, previous_hash, rotated_at, created_at, idle_until, expires_at, revoked_at,
+               client_ip, user_agent
+        FROM sys_login_session
+        WHERE id = #{id}
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO sys_login_session (id, user_id, current_hash, previous_hash, rotated_at, created_at, idle_until,
+                                       expires_at, revoked_at, client_ip, user_agent)
+        VALUES (#{id}, #{userId}, #{currentHash}, #{previousHash}, #{rotatedAt}, #{createdAt}, #{idleUntil},
+                #{expiresAt}, #{revokedAt}, #{clientIp}, #{userAgent})
+    </insert>
+
+    <select id="findById" resultType="io.github.commanea.cmdbserver.auth.LoginSession">
+        <include refid="select"/>
+    </select>
+
+    <select id="findByIdForUpdate" resultType="io.github.commanea.cmdbserver.auth.LoginSession">
+        <include refid="select"/>
+        FOR UPDATE
+    </select>
+
+    <update id="rotate">
+        UPDATE sys_login_session
+        SET previous_hash = current_hash, current_hash = #{hash}, rotated_at = #{now}, idle_until = #{idleUntil}
+        WHERE id = #{id}
+    </update>
+
+    <update id="revoke">
+        UPDATE sys_login_session SET revoked_at = #{now} WHERE id = #{id} AND revoked_at IS NULL
+    </update>
+
+    <update id="revokeByUser">
+        UPDATE sys_login_session SET revoked_at = #{now} WHERE user_id = #{userId} AND revoked_at IS NULL
+    </update>
+
+    <delete id="deleteExpired">
+        DELETE FROM sys_login_session WHERE expires_at &lt; #{before}
+    </delete>
+</mapper>

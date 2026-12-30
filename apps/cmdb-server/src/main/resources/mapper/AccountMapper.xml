@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.auth.AccountMapper">
+
+    <select id="findUserIdByLoginHash" resultType="string">
+        SELECT u.object_id
+        FROM cm_unique_value u
+        JOIN cm_class_field f ON f.id = u.field_id AND f.code = 'loginId'
+        JOIN cm_class c ON c.id = f.class_id AND c.code = 'User'
+        WHERE u.value_hash = #{hash}
+    </select>
+
+    <select id="findAccount" resultType="io.github.commanea.cmdbserver.auth.Account">
+        SELECT o.id AS user_id, lv.text_value AS login_id, o.name, ev.text_value AS enabled, p.password_hash,
+               p.must_change_yn AS must_change_password, p.locked_until
+        FROM cm_object o
+        JOIN cm_class c ON c.id = o.class_id AND c.code = 'User'
+        JOIN cm_class_field lf ON lf.class_id = c.id AND lf.code = 'loginId'
+        JOIN cm_object_value lv ON lv.object_id = o.id AND lv.field_id = lf.id
+        JOIN cm_class_field ef ON ef.class_id = c.id AND ef.code = 'enabled'
+        JOIN cm_object_value ev ON ev.object_id = o.id AND ev.field_id = ef.id
+        LEFT JOIN sys_credential p ON p.user_id = o.id
+        WHERE o.id = #{userId}
+    </select>
+
+    <insert id="insertCredential">
+        INSERT INTO sys_credential (user_id, password_hash, must_change_yn, failed_count, changed_at)
+        VALUES (#{userId}, #{hash}, #{mustChange}, 0, #{now})
+    </insert>
+
+    <update id="updatePassword">
+        UPDATE sys_credential
+        SET password_hash = #{hash}, must_change_yn = #{mustChange}, failed_count = 0, locked_until = NULL,
+            changed_at = #{now}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="increaseFailure">
+        UPDATE sys_credential SET failed_count = failed_count + 1 WHERE user_id = #{userId}
+    </update>
+
+    <update id="lockWhenExceeded">
+        UPDATE sys_credential SET locked_until = #{until}, failed_count = 0
+        WHERE user_id = #{userId} AND failed_count >= #{limit}
+    </update>
+
+    <update id="recordSuccess">
+        UPDATE sys_credential SET failed_count = 0, locked_until = NULL, last_login_at = #{now}
+        WHERE user_id = #{userId}
+    </update>
+
+    <insert id="insertPasswordHistory">
+        INSERT INTO sys_password_history (id, user_id, password_hash, created_at)
+        VALUES (#{id}, #{userId}, #{hash}, #{now})
+    </insert>
+
+    <select id="findRecentPasswords" resultType="string">
+        SELECT password_hash FROM sys_password_history
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC, id DESC
+        OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+</mapper>
