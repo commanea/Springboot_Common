@@ -51,7 +51,11 @@
 
 게시판의 등록과 수정은 일반 객체 API(`/classes/Board/objects`)를 쓴다.
 
-## 6. 완료 조건
+## 6. 이미 쓰던 DB
+
+게시판이 없던 DB도 서버를 바꿔 실행하면 클래스, 기본 게시판, 메뉴가 생긴다. 직접 만든 클래스의 코드가 `Board`, `Post`, `Comment`이거나 속성의 코드가 `richText`, `paragraph`, `refBoard`, `refPost`이면 겹쳐서 시작하지 못하므로 먼저 지워야 한다.
+
+## 7. 완료 조건
 
 - 테스트가 H2, MariaDB, Oracle, PostgreSQL에서 모두 통과한다.
 - 화면에서 게시판 만들기, 글 쓰기와 첨부, 수정, 댓글, 삭제, 권한에 따른 차이가 실제 서버와 동작한다.

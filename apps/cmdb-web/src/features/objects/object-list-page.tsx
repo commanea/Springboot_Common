@@ -166,7 +166,7 @@ function ObjectList({ ciClass: { definition, fields }, family, canCreate }: Obje
 }
 
 function isSortable(field: ClassField) {
-  return !field.multiple && field.dataType !== 'LONG_TEXT' && field.dataType !== 'FILE'
+  return !field.multiple && !['LONG_TEXT', 'RICH_TEXT', 'FILE'].includes(field.dataType)
 }
 
 interface SortHeadProps {

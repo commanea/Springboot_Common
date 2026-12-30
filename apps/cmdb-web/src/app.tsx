@@ -7,6 +7,9 @@ import { AuditPage } from '@/features/audit/audit-page'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { LoginPage } from '@/features/auth/login-page'
 import { PasswordForm } from '@/features/auth/password-form'
+import { BoardIndex, BoardPage } from '@/features/boards/board-page'
+import { PostFormPage } from '@/features/boards/post-form-page'
+import { PostPage } from '@/features/boards/post-page'
 import { CodesPage } from '@/features/codes/codes-page'
 import { HomePage } from '@/features/home-page'
 import { ObjectDetailPage } from '@/features/objects/object-detail-page'
@@ -95,6 +98,11 @@ function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPas
         <Route path="objects/:classCode/new" element={<ObjectFormPage />} />
         <Route path="objects/:classCode/:id" element={<ObjectDetailPage />} />
         <Route path="objects/:classCode/:id/edit" element={<ObjectFormPage />} />
+        <Route path="boards" element={<BoardIndex />} />
+        <Route path="boards/:boardId" element={<BoardPage />} />
+        <Route path="boards/:boardId/new" element={<PostFormPage />} />
+        <Route path="posts/:id" element={<PostPage />} />
+        <Route path="posts/:id/edit" element={<PostFormPage />} />
         <Route path="codes" element={<CodesPage />} />
         <Route path="sessions" element={<SessionsPage />} />
         <Route path="me/sessions" element={<MySessionsPage />} />

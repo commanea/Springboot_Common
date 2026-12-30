@@ -18,7 +18,7 @@ description: Use when adding or changing any screen, component, or API call in c
 - 권한이 없는 버튼은 `usePermissions`로 숨긴다. 실제 검사는 서버가 한다.
 - 서버의 항목별 오류(`ApiError.fieldErrors`)는 그 입력란 아래에 보여 준다.
 - 목록의 검색어, 조건, 정렬, 페이지는 주소에 둔다. 새로 고침과 뒤로 가기가 동작해야 한다.
-- 서버가 준 글을 HTML로 넣지 않는다(`dangerouslySetInnerHTML` 금지).
+- 서버가 준 글을 HTML로 넣지 않는다(`dangerouslySetInnerHTML` 금지). 서식 있는 글은 `components/rich-text`로 보여 준다.
 - 색은 `index.css`의 변수만 쓴다. 밝은 화면과 어두운 화면에서 모두 확인한다.
 - 불러오는 중, 비어 있음, 오류의 세 상태를 모두 만든다.
 - 기본 부품은 `components/ui`에 있는 shadcn/ui를 쓰고, 없으면 `npx shadcn@latest add <이름>`으로 더한다.

@@ -62,7 +62,7 @@ export function canEnable(field: FieldDraft, flag: FieldFlag): boolean {
     case 'title':
       return type === undefined || type === 'TEXT'
     case 'searchable':
-      return type === undefined || type === 'TEXT'
+      return type === undefined || type === 'TEXT' || type === 'RICH_TEXT'
     case 'unique':
       return !field.multiple && (type === undefined || ['TEXT', 'NUMBER', 'DATE', 'DATETIME'].includes(type))
     case 'multiple':
