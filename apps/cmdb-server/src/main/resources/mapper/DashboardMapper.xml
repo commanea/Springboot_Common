@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.dashboard.DashboardMapper">
+
+    <sql id="amount">
+        <choose>
+            <when test="sumFieldId != null">COALESCE(SUM(s.number_value), 0)</when>
+            <otherwise>COUNT(*)</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="sumJoin">
+        <if test="sumFieldId != null">
+            LEFT JOIN cm_object_value s ON s.object_id = o.id AND s.field_id = #{sumFieldId} AND s.seq = 0
+        </if>
+    </sql>
+
+    <sql id="condition">
+        WHERE o.class_id IN
+        <foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+    </sql>
+
+    <sql id="itemKey">
+        <choose>
+            <when test="groupBy.name() == 'CLASS'">o.class_id</when>
+            <when test="groupBy.name() == 'TEXT'">g.text_value</when>
+            <otherwise>g.ref_object_id</otherwise>
+        </choose>
+    </sql>
+
+    <select id="total" resultType="java.math.BigDecimal">
+        SELECT <include refid="amount"/>
+        FROM cm_object o
+        <include refid="sumJoin"/>
+        <include refid="condition"/>
+    </select>
+
+    <!-- 값이 없는 객체의 순서가 DB마다 다르지 않도록 이름표가 없는 행을 뒤로 보낸다. -->
+    <select id="group" resultType="io.github.commanea.cmdbserver.dashboard.DashboardMapper$Row">
+        SELECT <include refid="itemKey"/> AS item_key,
+               <choose>
+                   <when test="groupBy.name() == 'REFERENCE'">MAX(r.name)</when>
+                   <otherwise>MAX(o.class_id)</otherwise>
+               </choose> AS item_name,
+               <include refid="amount"/> AS amount
+        FROM cm_object o
+        <if test="groupFieldId != null">
+            LEFT JOIN cm_object_value g ON g.object_id = o.id AND g.field_id = #{groupFieldId} AND g.seq = 0
+            LEFT JOIN cm_object r ON r.id = g.ref_object_id
+        </if>
+        <include refid="sumJoin"/>
+        <include refid="condition"/>
+        GROUP BY <include refid="itemKey"/>
+        ORDER BY <include refid="amount"/> DESC,
+                 CASE WHEN <include refid="itemKey"/> IS NULL THEN 1 ELSE 0 END, <include refid="itemKey"/>
+        OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+</mapper>

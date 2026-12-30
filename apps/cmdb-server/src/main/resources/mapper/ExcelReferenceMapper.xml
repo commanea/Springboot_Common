@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.excel.ExcelReferenceMapper">
+
+    <sql id="fieldIds">
+        <foreach collection="fieldIds" item="fieldId" open="(" separator="," close=")">#{fieldId}</foreach>
+    </sql>
+
+    <sql id="classIds">
+        <foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+    </sql>
+
+    <select id="findTexts" resultType="io.github.commanea.cmdbserver.excel.ExcelReferenceMapper$KeyText">
+        SELECT v.object_id, v.text_value AS text
+        FROM cm_object_value v
+        WHERE v.field_id IN <include refid="fieldIds"/> AND v.object_id IN
+        <foreach collection="objectIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- 두 개 이상인지만 알면 되므로 두 행까지 읽는다. -->
+    <select id="findByText" resultType="string">
+        SELECT o.id
+        FROM cm_object o
+        JOIN cm_object_value v ON v.object_id = o.id
+        WHERE v.field_id IN <include refid="fieldIds"/> AND v.text_value = #{text}
+        AND o.class_id IN <include refid="classIds"/>
+        ORDER BY o.id
+        OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY
+    </select>
+
+    <select id="findByName" resultType="string">
+        SELECT o.id FROM cm_object o
+        WHERE o.name = #{name} AND o.class_id IN <include refid="classIds"/>
+        ORDER BY o.id
+        OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY
+    </select>
+</mapper>

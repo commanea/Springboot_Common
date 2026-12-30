@@ -207,6 +207,9 @@ export type AuditEvent =
   | 'CREATE'
   | 'UPDATE'
   | 'DELETE'
+  | 'INSTALL'
+  | 'EXPORT'
+  | 'IMPORT'
 
 /** 감사 기록 한 건. */
 export interface AuditEntry {
@@ -273,4 +276,76 @@ export interface Comment {
   version: number
   editable: boolean
   deletable: boolean
+}
+
+/** 한 번에 설치하는 기본 구성. */
+export interface Pack {
+  code: string
+  name: string
+  description: string
+  icon: string
+  /** 만드는 클래스의 이름. */
+  classes: string[]
+  installed: boolean
+}
+
+/** 관계도의 객체. */
+export interface GraphNode {
+  id: string
+  name: string
+  classCode: string
+  className: string
+  icon: string | null
+  /** 가운데 객체에서 떨어진 단계. */
+  depth: number
+}
+
+/** 관계도의 연결. `from`이 `to`를 가리킨다. */
+export interface GraphEdge {
+  from: string
+  to: string
+  fieldName: string
+}
+
+/** 객체의 관계도. 첫 번째 객체가 가운데이다. */
+export interface Graph {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  truncated: boolean
+}
+
+/** 위젯의 모양. */
+export type WidgetViewType = 'NUMBER' | 'BAR' | 'RECENT'
+
+/** 막대 하나. 값이 없는 객체와 나머지는 `label`과 `key`가 없다. */
+export interface WidgetBar {
+  label: string | null
+  key: string | null
+  rest: boolean
+  value: number
+}
+
+/** 계산한 위젯. */
+export interface Widget {
+  id: string
+  name: string
+  view: WidgetViewType
+  classCode: string
+  className: string
+  /** 나눈 항목의 코드. 하위 클래스별이면 `null`이다. */
+  groupField: string | null
+  /** 합계를 낸 항목의 이름. 객체를 세었으면 `null`이다. */
+  sumName: string | null
+  total: number
+  bars: WidgetBar[]
+  recent: { id: string; classCode: string; name: string; updatedAt: string; updatedByName: string | null }[]
+}
+
+/** 엑셀을 가져온 결과. */
+export interface ImportResult {
+  saved: boolean
+  created: number
+  updated: number
+  unchanged: number
+  errors: { row: number; column: string | null; message: string }[]
 }

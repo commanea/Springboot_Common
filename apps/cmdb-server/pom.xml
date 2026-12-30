@@ -54,6 +54,18 @@
             <version>1.24.1</version>
         </dependency>
 
+        <!-- 엑셀 파일을 읽고 쓴다. -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel</artifactId>
+            <version>0.20.4</version>
+        </dependency>
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel-reader</artifactId>
+            <version>0.20.4</version>
+        </dependency>
+
         <!-- 실행할 때 프로파일로 고르는 DB. 쓰지 않는 DB의 항목은 지워도 된다. -->
         <dependency>
             <groupId>com.h2database</groupId>

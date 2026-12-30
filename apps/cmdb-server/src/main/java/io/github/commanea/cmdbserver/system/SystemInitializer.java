@@ -9,7 +9,6 @@ import io.github.commanea.cmdbserver.access.PermissionSet;
 import io.github.commanea.cmdbserver.access.Resources;
 import io.github.commanea.cmdbserver.auth.PasswordService;
 import io.github.commanea.cmdbserver.auth.SecurityProperties;
-import io.github.commanea.cmdbserver.common.web.PageRequest;
 import io.github.commanea.cmdbserver.object.ObjectRequest;
 import io.github.commanea.cmdbserver.object.ObjectService;
 import io.github.commanea.cmdbserver.object.ObjectView;
@@ -117,6 +116,10 @@ class SystemInitializer implements ApplicationRunner {
             createBoards();
             setupMapper.insert(3, clock.instant());
         }
+        if (!applied.contains(4)) {
+            createDashboard();
+            setupMapper.insert(4, clock.instant());
+        }
     }
 
     /** 공통 코드, 접속 세션, 감사 기록 화면의 메뉴를 더한다. 앞 단계의 코드 메뉴는 합쳐진 화면으로 바꾼다. */
@@ -149,12 +152,19 @@ class SystemInitializer implements ApplicationRunner {
         menu("게시판 관리", "/objects/Board", "clipboard", Resources.BOARD, 90, system);
     }
 
+    /** 첫 화면의 위젯 클래스와, 자산관리 같은 기본 구성을 설치하는 메뉴를 만든다. */
+    private void createDashboard() {
+        Map<String, String> ids = existingAttributes("text", "codeText", "yesNo", "sortNumber");
+        addAttribute(ids, SystemClasses.WIDGET_VIEW);
+        classService.create(SystemClasses.widget(ids), true);
+        String schema = findMenu("/classes").map(SystemInitializer::parentId).orElse(null);
+        menu("기본 구성", "/packs", "package", Resources.SCHEMA, 30, schema);
+    }
+
     private Map<String, String> existingAttributes(String... codes) {
         Map<String, String> ids = new HashMap<>();
         for (String code : codes) {
-            attributeService.search(code, null, new PageRequest(0, 100)).items().stream()
-                    .filter(attribute -> attribute.code().equals(code))
-                    .forEach(attribute -> ids.put(code, attribute.id()));
+            attributeService.findByCode(code).ifPresent(attribute -> ids.put(code, attribute.id()));
         }
         return ids;
     }

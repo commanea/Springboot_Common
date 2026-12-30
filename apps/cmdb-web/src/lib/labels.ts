@@ -36,6 +36,9 @@ export const AUDIT_EVENT_LABELS: Record<AuditEvent, string> = {
   CREATE: '등록',
   UPDATE: '수정',
   DELETE: '삭제',
+  INSTALL: '기본 구성 설치',
+  EXPORT: '엑셀 내보내기',
+  IMPORT: '엑셀 가져오기',
 }
 
 const dateTimeSeconds = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' })

@@ -14,6 +14,7 @@ import io.github.commanea.cmdbserver.common.web.PageRequest;
 import io.github.commanea.cmdbserver.common.web.PageResponse;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import org.springframework.stereotype.Service;
@@ -70,6 +71,18 @@ public class AttributeService {
     public Attribute get(String id) {
         accessGuard.require(Resources.SCHEMA, Action.READ);
         return find(id);
+    }
+
+    /**
+     * 코드로 속성을 찾는다.
+     *
+     * @param code 속성 코드
+     * @return 속성
+     */
+    @Transactional(readOnly = true)
+    public Optional<Attribute> findByCode(String code) {
+        accessGuard.require(Resources.SCHEMA, Action.READ);
+        return attributeMapper.findByCode(code);
     }
 
     /**

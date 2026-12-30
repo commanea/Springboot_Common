@@ -12,6 +12,7 @@ import { PostFormPage } from '@/features/boards/post-form-page'
 import { PostPage } from '@/features/boards/post-page'
 import { CodesPage } from '@/features/codes/codes-page'
 import { HomePage } from '@/features/home-page'
+import { PacksPage } from '@/features/packs/packs-page'
 import { ObjectDetailPage } from '@/features/objects/object-detail-page'
 import { ObjectFormPage } from '@/features/objects/object-form-page'
 import { ObjectListPage } from '@/features/objects/object-list-page'
@@ -89,6 +90,7 @@ function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPas
       <Route element={<AppLayout onLogout={onLogout} onPasswordChanged={onPasswordChanged} />}>
         <Route index element={<HomePage />} />
         <Route element={<SchemaOnly />}>
+          <Route path="packs" element={<PacksPage />} />
           <Route path="attributes" element={<AttributesPage />} />
           <Route path="classes" element={<ClassesPage />} />
           <Route path="classes/new" element={<ClassEditorPage />} />

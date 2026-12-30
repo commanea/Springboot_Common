@@ -25,5 +25,11 @@ public enum AuditEvent {
     /** 수정. */
     UPDATE,
     /** 삭제. */
-    DELETE
+    DELETE,
+    /** 기본 구성 설치. */
+    INSTALL,
+    /** 엑셀 내보내기. */
+    EXPORT,
+    /** 엑셀 가져오기. */
+    IMPORT
 }

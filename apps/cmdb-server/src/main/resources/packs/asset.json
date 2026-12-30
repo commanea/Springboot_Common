@@ -1,0 +1,245 @@
+{
+  "code": "asset",
+  "name": "자산관리",
+  "icon": "laptop",
+  "description": "컴퓨터, 서버, 소프트웨어 같은 회사 자산의 상태와 사용자, 위치, 유지보수 이력을 관리합니다.",
+  "codeGroups": [
+    {
+      "code": "ASSET_STATUS",
+      "name": "자산 상태",
+      "codes": [
+        {"value": "IN_USE", "name": "사용 중"},
+        {"value": "IN_STOCK", "name": "보관 중"},
+        {"value": "REPAIR", "name": "수리 중"},
+        {"value": "DISPOSED", "name": "폐기"}
+      ]
+    },
+    {
+      "code": "MAINTENANCE_TYPE",
+      "name": "유지보수 종류",
+      "codes": [
+        {"value": "CHECK", "name": "점검"},
+        {"value": "REPAIR", "name": "수리"},
+        {"value": "REPLACE", "name": "교체"},
+        {"value": "UPGRADE", "name": "업그레이드"}
+      ]
+    }
+  ],
+  "attributes": [
+    {"code": "money", "name": "금액", "dataType": "NUMBER", "minValue": 0},
+    {"code": "quantity", "name": "수량", "dataType": "NUMBER", "minValue": 0},
+    {"code": "serialText", "name": "관리 번호", "dataType": "TEXT", "maxLength": 50, "pattern": "[A-Za-z0-9._/-]+"},
+    {"code": "ipText", "name": "IP 주소", "dataType": "TEXT", "maxLength": 45, "pattern": "[0-9A-Fa-f.:]+"},
+    {"code": "codeAssetStatus", "name": "자산 상태", "dataType": "CODE", "codeGroup": "ASSET_STATUS"},
+    {"code": "codeMaintenance", "name": "유지보수 종류", "dataType": "CODE", "codeGroup": "MAINTENANCE_TYPE"},
+    {"code": "refVendor", "name": "거래처", "dataType": "CLASS", "refClassCode": "Vendor"},
+    {"code": "refLocation", "name": "위치", "dataType": "CLASS", "refClassCode": "Location"},
+    {"code": "refAsset", "name": "자산", "dataType": "CLASS", "refClassCode": "Asset"}
+  ],
+  "classes": [
+    {
+      "code": "Asset",
+      "name": "자산",
+      "icon": "package",
+      "description": "모든 자산에 공통인 항목",
+      "abstractClass": true,
+      "sortOrder": 10,
+      "fields": [
+        {
+          "code": "name",
+          "name": "자산명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {
+          "code": "assetNo",
+          "name": "자산 번호",
+          "attribute": "serialText",
+          "required": true,
+          "unique": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "status", "name": "상태", "attribute": "codeAssetStatus", "required": true, "listed": true},
+        {"code": "owner", "name": "사용자", "attribute": "refUser", "listed": true},
+        {"code": "department", "name": "관리 부서", "attribute": "refDepartment", "listed": true},
+        {"code": "location", "name": "위치", "attribute": "refLocation", "listed": true},
+        {"code": "vendor", "name": "구입처", "attribute": "refVendor"},
+        {"code": "purchaseDate", "name": "구입일", "attribute": "date"},
+        {"code": "price", "name": "구입가", "attribute": "money", "listed": true},
+        {"code": "warrantyUntil", "name": "보증 만료일", "attribute": "date"},
+        {"code": "files", "name": "첨부", "attribute": "file", "multiple": true},
+        {"code": "memo", "name": "메모", "attribute": "longText"}
+      ]
+    },
+    {
+      "code": "Computer",
+      "name": "컴퓨터",
+      "icon": "laptop",
+      "parentCode": "Asset",
+      "description": "데스크톱과 노트북",
+      "sortOrder": 11,
+      "fields": [
+        {"code": "manufacturer", "name": "제조사", "attribute": "text"},
+        {"code": "model", "name": "모델", "attribute": "text", "searchable": true, "listed": true},
+        {"code": "serialNo", "name": "일련번호", "attribute": "serialText", "unique": true, "searchable": true},
+        {"code": "cpu", "name": "CPU", "attribute": "text"},
+        {"code": "memoryGb", "name": "메모리(GB)", "attribute": "quantity"},
+        {"code": "os", "name": "운영체제", "attribute": "text"}
+      ]
+    },
+    {
+      "code": "ServerMachine",
+      "name": "서버",
+      "icon": "server",
+      "parentCode": "Asset",
+      "description": "물리 서버와 가상 서버",
+      "sortOrder": 12,
+      "fields": [
+        {"code": "model", "name": "모델", "attribute": "text", "searchable": true},
+        {
+          "code": "hostName",
+          "name": "호스트 이름",
+          "attribute": "text",
+          "unique": true,
+          "searchable": true,
+          "listed": true
+        },
+        {
+          "code": "ipAddress",
+          "name": "IP 주소",
+          "attribute": "ipText",
+          "multiple": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "cpuCores", "name": "CPU 코어 수", "attribute": "quantity"},
+        {"code": "memoryGb", "name": "메모리(GB)", "attribute": "quantity"},
+        {"code": "os", "name": "운영체제", "attribute": "text"}
+      ]
+    },
+    {
+      "code": "NetworkDevice",
+      "name": "네트워크 장비",
+      "icon": "network",
+      "parentCode": "Asset",
+      "description": "스위치, 공유기, 방화벽",
+      "sortOrder": 13,
+      "fields": [
+        {"code": "model", "name": "모델", "attribute": "text", "searchable": true},
+        {
+          "code": "ipAddress",
+          "name": "IP 주소",
+          "attribute": "ipText",
+          "multiple": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "portCount", "name": "포트 수", "attribute": "quantity"}
+      ]
+    },
+    {
+      "code": "Software",
+      "name": "소프트웨어",
+      "icon": "boxes",
+      "parentCode": "Asset",
+      "description": "구입한 소프트웨어와 사용권. 제품 키는 적지 않습니다.",
+      "sortOrder": 14,
+      "fields": [
+        {"code": "softwareVersion", "name": "제품 버전", "attribute": "text", "listed": true},
+        {"code": "licenseCount", "name": "사용권 수", "attribute": "quantity", "listed": true},
+        {"code": "expiresOn", "name": "만료일", "attribute": "date", "listed": true},
+        {"code": "installedOn", "name": "설치한 자산", "attribute": "refAsset", "multiple": true}
+      ]
+    },
+    {
+      "code": "Equipment",
+      "name": "비품",
+      "icon": "box",
+      "parentCode": "Asset",
+      "description": "가구와 사무기기",
+      "sortOrder": 15,
+      "fields": [
+        {"code": "model", "name": "모델", "attribute": "text", "searchable": true}
+      ]
+    },
+    {
+      "code": "Maintenance",
+      "name": "유지보수 이력",
+      "icon": "wrench",
+      "description": "자산의 점검, 수리, 교체 기록",
+      "sortOrder": 20,
+      "fields": [
+        {
+          "code": "name",
+          "name": "제목",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "asset", "name": "자산", "attribute": "refAsset", "required": true, "listed": true},
+        {"code": "kind", "name": "종류", "attribute": "codeMaintenance", "required": true, "listed": true},
+        {"code": "workedOn", "name": "작업일", "attribute": "date", "required": true, "listed": true},
+        {"code": "vendor", "name": "작업 업체", "attribute": "refVendor", "listed": true},
+        {"code": "cost", "name": "비용", "attribute": "money", "listed": true},
+        {"code": "content", "name": "내용", "attribute": "longText"},
+        {"code": "files", "name": "첨부", "attribute": "file", "multiple": true}
+      ]
+    },
+    {
+      "code": "Location",
+      "name": "위치",
+      "icon": "map-pin",
+      "description": "건물, 층, 방",
+      "sortOrder": 30,
+      "fields": [
+        {
+          "code": "name",
+          "name": "위치명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "parent", "name": "상위 위치", "attribute": "refLocation", "listed": true},
+        {"code": "sortOrder", "name": "순서", "attribute": "sortNumber"}
+      ]
+    },
+    {
+      "code": "Vendor",
+      "name": "거래처",
+      "icon": "building",
+      "description": "물건을 사거나 유지보수를 맡긴 회사",
+      "sortOrder": 40,
+      "fields": [
+        {
+          "code": "name",
+          "name": "거래처명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "manager", "name": "담당자", "attribute": "text", "listed": true},
+        {"code": "phone", "name": "전화번호", "attribute": "phoneText", "listed": true},
+        {"code": "email", "name": "이메일", "attribute": "emailText", "listed": true},
+        {"code": "memo", "name": "메모", "attribute": "longText"}
+      ]
+    }
+  ],
+  "widgets": [
+    {"name": "전체 자산", "target": "Asset", "view": "NUMBER", "sortOrder": 10},
+    {"name": "구입가 합계", "target": "Asset", "view": "NUMBER", "sortOrder": 20, "sumField": "price"},
+    {"name": "상태별 자산", "target": "Asset", "view": "BAR", "sortOrder": 30, "groupField": "status"},
+    {"name": "종류별 자산", "target": "Asset", "view": "BAR", "sortOrder": 40},
+    {"name": "부서별 자산", "target": "Asset", "view": "BAR", "sortOrder": 50, "groupField": "department"},
+    {"name": "최근에 바뀐 자산", "target": "Asset", "view": "RECENT", "sortOrder": 60}
+  ]
+}

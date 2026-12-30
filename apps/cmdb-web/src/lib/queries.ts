@@ -15,6 +15,8 @@ export const keys = {
   posts: ['posts'] as const,
   post: (id: string) => ['post', id] as const,
   comments: ['comments'] as const,
+  dashboard: ['dashboard'] as const,
+  packs: ['packs'] as const,
   object: (id: string) => ['object', id] as const,
 }
 
