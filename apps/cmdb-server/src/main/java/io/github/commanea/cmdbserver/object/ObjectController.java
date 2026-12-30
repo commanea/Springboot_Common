@@ -37,6 +37,12 @@ class ObjectController {
         return objectService.search(classCode, keyword, filters, sort, page);
     }
 
+    @GetMapping("/classes/{classCode}/objects/all")
+    List<ObjectView> all(@PathVariable String classCode, @RequestParam(required = false) String sort,
+            @RequestParam MultiValueMap<String, String> parameters) {
+        return objectService.all(classCode, parameters.getOrDefault("filter", List.of()), sort);
+    }
+
     @PostMapping("/classes/{classCode}/objects")
     @ResponseStatus(HttpStatus.CREATED)
     ObjectView create(@PathVariable String classCode, @Valid @RequestBody ObjectRequest request) {
@@ -46,6 +52,11 @@ class ObjectController {
     @GetMapping("/objects/{id}")
     ObjectView get(@PathVariable String id) {
         return objectService.get(id);
+    }
+
+    @PutMapping("/objects")
+    List<ObjectView> updateAll(@Valid @RequestBody BulkUpdateRequest request) {
+        return objectService.updateAll(request);
     }
 
     @PutMapping("/objects/{id}")

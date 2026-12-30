@@ -87,6 +87,12 @@ public class GrantService {
         if (Set.of(Resources.SCHEMA, Resources.SECURITY, Resources.ALL_CLASSES).contains(resource)) {
             return;
         }
+        if (resource.equals(Resources.AUDIT)) {
+            if (grant.action() != Action.READ) {
+                throw ApiException.invalid("resource", "감사 기록은 조회만 허용할 수 있습니다.");
+            }
+            return;
+        }
         CiClass ciClass = resource.startsWith(Resources.CLASS_PREFIX)
                 ? catalog.find(resource.substring(Resources.CLASS_PREFIX.length())).orElse(null) : null;
         if (ciClass == null) {

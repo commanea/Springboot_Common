@@ -9,8 +9,10 @@ import io.github.commanea.cmdbserver.access.PermissionSet;
 import io.github.commanea.cmdbserver.access.Resources;
 import io.github.commanea.cmdbserver.auth.PasswordService;
 import io.github.commanea.cmdbserver.auth.SecurityProperties;
+import io.github.commanea.cmdbserver.object.ObjectRequest;
 import io.github.commanea.cmdbserver.object.ObjectService;
 import io.github.commanea.cmdbserver.object.ObjectView;
+import io.github.commanea.cmdbserver.object.value.ReferenceView;
 import io.github.commanea.cmdbserver.schema.AttributeRequest;
 import io.github.commanea.cmdbserver.schema.AttributeService;
 import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
@@ -18,11 +20,13 @@ import io.github.commanea.cmdbserver.schema.ClassRequest;
 import io.github.commanea.cmdbserver.schema.ClassRequest.FieldRequest;
 import io.github.commanea.cmdbserver.schema.ClassService;
 import io.github.commanea.cmdbserver.schema.DataType;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -37,7 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 빈 DB에 시스템 클래스, 기본 메뉴와 코드, 첫 관리자를 만든다. 이미 있으면 아무것도 하지 않는다. */
+/** 빈 DB에 시스템 클래스, 기본 메뉴와 코드, 첫 관리자를 만든다. 단계마다 한 번만 넣는다. */
 @Component
 class SystemInitializer implements ApplicationRunner {
 
@@ -55,11 +59,13 @@ class SystemInitializer implements ApplicationRunner {
     private final SecurityProperties securityProperties;
     private final TransactionTemplate transactionTemplate;
     private final JsonMapper jsonMapper;
+    private final SetupMapper setupMapper;
+    private final Clock clock;
 
     SystemInitializer(AttributeService attributeService, ClassService classService, ClassCatalogLoader catalogLoader,
             ObjectService objectService, GrantMapper grantMapper, AdministratorGuard administratorGuard,
             PasswordService passwordService, SecurityProperties securityProperties,
-            TransactionTemplate transactionTemplate, JsonMapper jsonMapper) {
+            TransactionTemplate transactionTemplate, JsonMapper jsonMapper, SetupMapper setupMapper, Clock clock) {
         this.attributeService = attributeService;
         this.classService = classService;
         this.catalogLoader = catalogLoader;
@@ -70,6 +76,8 @@ class SystemInitializer implements ApplicationRunner {
         this.securityProperties = securityProperties;
         this.transactionTemplate = transactionTemplate;
         this.jsonMapper = jsonMapper;
+        this.setupMapper = setupMapper;
+        this.clock = clock;
     }
 
     /** 서비스의 권한 검사를 그대로 거치도록 모든 권한을 가진 시스템 사용자로 실행한다. */
@@ -89,13 +97,43 @@ class SystemInitializer implements ApplicationRunner {
 
     private void initialize() {
         administratorGuard.lock();
-        if (catalogLoader.load().find("User").isPresent()) {
-            return;
+        Set<Integer> applied = setupMapper.findSteps();
+        if (!applied.contains(1)) {
+            // 단계를 기록하기 전에 만든 DB에는 시스템 클래스가 이미 있다.
+            if (catalogLoader.load().find("User").isEmpty()) {
+                createSchema();
+                createMenus();
+                createCodes();
+                createAdministrator();
+            }
+            setupMapper.insert(1, clock.instant());
         }
-        createSchema();
-        createMenus();
-        createCodes();
-        createAdministrator();
+        if (!applied.contains(2)) {
+            createSystemScreens();
+            setupMapper.insert(2, clock.instant());
+        }
+    }
+
+    /** 공통 코드, 접속 세션, 감사 기록 화면의 메뉴를 더한다. 앞 단계의 코드 메뉴는 합쳐진 화면으로 바꾼다. */
+    private void createSystemScreens() {
+        String system = findMenu("/objects/User").map(SystemInitializer::parentId).orElse(null);
+        findMenu("/objects/CodeGroup").ifPresent(menu ->
+                updateMenu(menu, Map.of("name", "공통 코드", "path", "/codes", "resource", "class:Code")));
+        findMenu("/objects/Code").ifPresent(menu -> objectService.delete(menu.id(), menu.version()));
+        menu("접속 세션", "/sessions", "monitor", "security", 70, system);
+        menu("감사 기록", "/audit-logs", "history", "audit", 80, system);
+    }
+
+    private Optional<ObjectView> findMenu(String path) {
+        return objectService.all("Menu", List.of("path:eq:" + path), "createdAt").stream().findFirst();
+    }
+
+    private static String parentId(ObjectView menu) {
+        return menu.values().get("parent") instanceof ReferenceView parent ? parent.id() : null;
+    }
+
+    private void updateMenu(ObjectView menu, Map<String, Object> values) {
+        objectService.update(menu.id(), new ObjectRequest(toNodes(values), menu.version()));
     }
 
     private void createSchema() {
@@ -184,8 +222,12 @@ class SystemInitializer implements ApplicationRunner {
     }
 
     private ObjectView create(String classCode, Map<String, Object> values) {
+        return objectService.create(classCode, toNodes(values));
+    }
+
+    private Map<String, JsonNode> toNodes(Map<String, Object> values) {
         Map<String, JsonNode> nodes = new LinkedHashMap<>();
         values.forEach((code, value) -> nodes.put(code, jsonMapper.valueToTree(value)));
-        return objectService.create(classCode, nodes);
+        return nodes;
     }
 }

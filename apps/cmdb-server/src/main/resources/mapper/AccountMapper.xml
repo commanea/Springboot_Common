@@ -12,7 +12,7 @@
 
     <select id="findAccount" resultType="io.github.commanea.cmdbserver.auth.Account">
         SELECT o.id AS user_id, lv.text_value AS login_id, o.name, ev.text_value AS enabled, p.password_hash,
-               p.must_change_yn AS must_change_password, p.locked_until
+               p.must_change_yn AS must_change_password, p.locked_until, p.last_login_at
         FROM cm_object o
         JOIN cm_class c ON c.id = o.class_id AND c.code = 'User'
         JOIN cm_class_field lf ON lf.class_id = c.id AND lf.code = 'loginId'
@@ -47,6 +47,10 @@
     <update id="recordSuccess">
         UPDATE sys_credential SET failed_count = 0, locked_until = NULL, last_login_at = #{now}
         WHERE user_id = #{userId}
+    </update>
+
+    <update id="unlock">
+        UPDATE sys_credential SET failed_count = 0, locked_until = NULL WHERE user_id = #{userId}
     </update>
 
     <insert id="insertPasswordHistory">

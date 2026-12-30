@@ -16,6 +16,10 @@ public enum AuditEvent {
     ACCESS_DENIED,
     /** 역할의 권한 변경. */
     GRANT_CHANGE,
+    /** 세션 끊기. */
+    SESSION_REVOKE,
+    /** 계정 잠금 해제. */
+    ACCOUNT_UNLOCK,
     /** 등록. */
     CREATE,
     /** 수정. */

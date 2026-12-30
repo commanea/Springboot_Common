@@ -12,9 +12,10 @@ import java.time.Instant;
  * @param passwordHash       비밀번호 해시. 아직 발급하지 않았으면 {@code null}
  * @param mustChangePassword 비밀번호를 바꿔야 하는지 여부
  * @param lockedUntil        잠금이 풀리는 시각
+ * @param lastLoginAt        마지막으로 로그인한 시각
  */
 record Account(String userId, String loginId, String name, Boolean enabled, String passwordHash,
-        Boolean mustChangePassword, Instant lockedUntil) {
+        Boolean mustChangePassword, Instant lockedUntil, Instant lastLoginAt) {
 
     /**
      * 로그인할 수 있는 상태인지 확인한다.

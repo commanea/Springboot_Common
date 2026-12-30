@@ -4,6 +4,11 @@ import io.github.commanea.cmdbserver.access.AccessGuard;
 import io.github.commanea.cmdbserver.access.Action;
 import io.github.commanea.cmdbserver.access.GrantMapper;
 import io.github.commanea.cmdbserver.access.Resources;
+import io.github.commanea.cmdbserver.audit.AuditEvent;
+import io.github.commanea.cmdbserver.audit.AuditService;
+import io.github.commanea.cmdbserver.common.error.ApiException;
+import java.time.Clock;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,12 +18,19 @@ public class UserAccountService {
 
     private final PasswordService passwordService;
     private final GrantMapper grantMapper;
+    private final AccountMapper accountMapper;
     private final AccessGuard accessGuard;
+    private final AuditService auditService;
+    private final Clock clock;
 
-    UserAccountService(PasswordService passwordService, GrantMapper grantMapper, AccessGuard accessGuard) {
+    UserAccountService(PasswordService passwordService, GrantMapper grantMapper, AccountMapper accountMapper,
+            AccessGuard accessGuard, AuditService auditService, Clock clock) {
         this.passwordService = passwordService;
         this.grantMapper = grantMapper;
+        this.accountMapper = accountMapper;
         this.accessGuard = accessGuard;
+        this.auditService = auditService;
+        this.clock = clock;
     }
 
     /**
@@ -32,5 +44,35 @@ public class UserAccountService {
         accessGuard.require(Resources.SECURITY, Action.UPDATE);
         accessGuard.requireCovering(grantMapper.findByUser(userId));
         return passwordService.issueTemporary(userId);
+    }
+
+    /**
+     * 계정의 상태를 조회한다.
+     *
+     * @param userId 사용자 ID
+     * @return 계정의 상태
+     */
+    @Transactional(readOnly = true)
+    public AccountStatus status(String userId) {
+        accessGuard.require(Resources.SECURITY, Action.READ);
+        Account account = accountMapper.findAccount(userId).orElseThrow(ApiException::notFound);
+        Instant lockedUntil = account.lockedUntil();
+        return new AccountStatus(account.passwordHash() != null, Boolean.TRUE.equals(account.mustChangePassword()),
+                lockedUntil != null && lockedUntil.isAfter(clock.instant()) ? lockedUntil : null,
+                account.lastLoginAt());
+    }
+
+    /**
+     * 비밀번호를 여러 번 틀려 잠긴 계정을 푼다.
+     *
+     * @param userId 사용자 ID
+     */
+    @Transactional
+    public void unlock(String userId) {
+        accessGuard.require(Resources.SECURITY, Action.UPDATE);
+        accountMapper.findAccount(userId).orElseThrow(ApiException::notFound);
+        accessGuard.requireCovering(grantMapper.findByUser(userId));
+        accountMapper.unlock(userId);
+        auditService.record(AuditEvent.ACCOUNT_UNLOCK, true, "User", userId, null);
     }
 }

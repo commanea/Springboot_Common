@@ -11,6 +11,8 @@ public final class Resources {
     public static final String SCHEMA = "schema";
     /** 사용자, 역할, 권한 부여, 비밀번호 초기화. */
     public static final String SECURITY = "security";
+    /** 감사 기록. 조회만 할 수 있다. */
+    public static final String AUDIT = "audit";
     /** 클래스 자원의 앞부분. 뒤에 클래스 코드나 {@code *}가 온다. */
     public static final String CLASS_PREFIX = "class:";
     /** 모든 클래스. */
