@@ -1,6 +1,6 @@
-import { KeyRound, LogOut, Menu as MenuIcon, Moon, Sun, UserRound } from 'lucide-react'
+import { KeyRound, LogOut, Menu as MenuIcon, Monitor, Moon, Sun, UserRound } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Icon } from '@/components/icon'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -120,6 +120,7 @@ interface AppLayoutProps {
 /** 로그인한 뒤의 화면 틀. 왼쪽에 메뉴, 위에 사용자 메뉴를 둔다. */
 export function AppLayout({ onLogout, onPasswordChanged }: AppLayoutProps) {
   const me = useMe()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
 
@@ -151,6 +152,10 @@ export function AppLayout({ onLogout, onPasswordChanged }: AppLayoutProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => navigate('/me/sessions')}>
+                  <Monitor />
+                  내 접속
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>
                   <KeyRound />
                   비밀번호 바꾸기

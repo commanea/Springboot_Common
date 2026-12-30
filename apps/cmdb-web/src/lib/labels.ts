@@ -1,4 +1,4 @@
-import type { Action, ClassField, DataType } from './types'
+import type { Action, AuditEvent, ClassField, DataType } from './types'
 
 /** 자료형의 이름. */
 export const DATA_TYPE_LABELS: Record<DataType, string> = {
@@ -21,11 +21,31 @@ export const ACTION_LABELS: Record<Action, string> = {
   DELETE: '삭제',
 }
 
+/** 감사 기록에 남는 사건의 이름. */
+export const AUDIT_EVENT_LABELS: Record<AuditEvent, string> = {
+  LOGIN: '로그인',
+  LOGOUT: '로그아웃',
+  TOKEN_REUSE: '토큰 재사용 감지',
+  PASSWORD_CHANGE: '비밀번호 변경',
+  PASSWORD_RESET: '비밀번호 발급',
+  ACCESS_DENIED: '권한 거부',
+  GRANT_CHANGE: '권한 변경',
+  SESSION_REVOKE: '세션 끊기',
+  ACCOUNT_UNLOCK: '잠금 해제',
+  CREATE: '등록',
+  UPDATE: '수정',
+  DELETE: '삭제',
+}
+
+const dateTimeSeconds = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' })
 const dateTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
 const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 5 })
 
 /** 일시를 읽기 쉽게 바꾼다. */
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
+
+/** 일시를 초까지 보여 준다. */
+export const formatDateTimeSeconds = (iso: string) => dateTimeSeconds.format(new Date(iso))
 
 /** 숫자에 자릿수 쉼표를 넣는다. */
 export const formatNumber = (value: number) => number.format(value)

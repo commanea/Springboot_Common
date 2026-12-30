@@ -50,6 +50,7 @@ function GrantsTable({ roleId, saved }: { roleId: string; saved: Grant[] }) {
     { resource: 'class:*', name: '모든 업무 클래스', description: '시스템 클래스는 조회만, 사용자와 역할은 제외' },
     { resource: 'schema', name: '데이터 모델', description: '속성과 클래스' },
     { resource: 'security', name: '보안', description: '사용자, 역할, 권한, 비밀번호 발급' },
+    { resource: 'audit', name: '감사 기록', description: '조회만', readOnly: true },
     ...classes.map(({ definition }) => ({
       resource: `class:${definition.code}`,
       name: definition.name,

@@ -14,8 +14,16 @@ import { formatDateTime } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
 import { keys, useClasses, withDescendants } from '@/lib/queries'
 import type { CiClass, CiObject, ClassField, Page } from '@/lib/types'
+import { DepartmentFilter } from './department-filter'
 import { FilterBar } from './filter-bar'
+import { isTreeClass } from './hierarchy'
+import { TreeView } from './tree-view'
 import { ValueText } from './value-text'
+
+const VIEWS = [
+  { value: 'tree', label: '계층' },
+  { value: 'list', label: '목록' },
+]
 
 /** 클래스와 하위 클래스의 객체를 찾는 목록 화면. 조건은 모두 주소에 둔다. */
 export function ObjectListPage() {
@@ -25,13 +33,47 @@ export function ObjectListPage() {
   if (classes.isError) return <ErrorState error={classes.error} onRetry={classes.refetch} />
   const ciClass = classes.data.find((item) => item.definition.code === classCode)
   if (!ciClass) return <EmptyState title="볼 수 없는 클래스입니다">클래스가 없거나 조회 권한이 없습니다.</EmptyState>
-  return <ObjectList key={classCode} ciClass={ciClass} family={withDescendants(classes.data, classCode)} />
+  return <ObjectPage key={classCode} ciClass={ciClass} family={withDescendants(classes.data, classCode)} />
 }
 
-function ObjectList({ ciClass: { definition, fields }, family }: { ciClass: CiClass; family: CiClass[] }) {
+/** 제목 아래에 목록이나 계층을 보여 준다. 시스템 클래스는 계층을 먼저 보여 준다. */
+function ObjectPage({ ciClass, family }: { ciClass: CiClass; family: CiClass[] }) {
+  const { definition } = ciClass
   const [params, setParams] = useSearchParams()
   const { canClass } = usePermissions()
-  const query = params.toString()
+  const hasTree = isTreeClass(ciClass)
+  const view = hasTree ? (params.get('view') ?? (definition.system ? 'tree' : 'list')) : 'list'
+  const creatable = family.filter((item) => !item.definition.abstractClass && canClass(item.definition, 'CREATE'))
+  return (
+    <>
+      <PageHeader title={definition.name} description={definition.description}>
+        {hasTree && (
+          <div role="group" aria-label="보기" className="flex gap-1">
+            {VIEWS.map(({ value, label }) => (
+              <Button key={value} variant={view === value ? 'secondary' : 'ghost'} aria-pressed={view === value} onClick={() => setParams({ view: value })}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
+        <CreateButton classes={creatable} />
+      </PageHeader>
+      {view === 'tree' ? <TreeView ciClass={ciClass} /> : <ObjectList ciClass={ciClass} family={family} canCreate={creatable.length > 0} />}
+    </>
+  )
+}
+
+interface ObjectListProps {
+  ciClass: CiClass
+  family: CiClass[]
+  canCreate: boolean
+}
+
+function ObjectList({ ciClass: { definition, fields }, family, canCreate }: ObjectListProps) {
+  const [params, setParams] = useSearchParams()
+  const conditions = new URLSearchParams(params)
+  conditions.delete('view')
+  const query = conditions.toString()
   const objects = useQuery({
     queryKey: [...keys.objects, definition.code, query],
     queryFn: ({ signal }) => api.get<Page<CiObject>>(`/classes/${definition.code}/objects?${query}`, signal),
@@ -46,15 +88,11 @@ function ObjectList({ ciClass: { definition, fields }, family }: { ciClass: CiCl
   }
   const columns = fields.filter((field) => field.listed && !field.title)
   const title = fields.find((field) => field.title)
-  const creatable = family.filter((item) => !item.definition.abstractClass && canClass(item.definition, 'CREATE'))
   const hasCondition = params.has('keyword') || params.has('filter')
   const sort = params.get('sort') ?? 'updatedAt,desc'
 
-  return (
-    <>
-      <PageHeader title={definition.name} description={definition.description}>
-        <CreateButton classes={creatable} />
-      </PageHeader>
+  const list = (
+    <div className="min-w-0 flex-1">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <SearchInput value={params.get('keyword') ?? ''} onChange={(value) => change('keyword', [value], true)} placeholder="이름과 검색 항목" />
         <FilterBar fields={fields} filters={params.getAll('filter')} onChange={(filters) => change('filter', filters)} />
@@ -65,7 +103,7 @@ function ObjectList({ ciClass: { definition, fields }, family }: { ciClass: CiCl
         <ErrorState error={objects.error} onRetry={objects.refetch} />
       ) : objects.data.total === 0 ? (
         <EmptyState title={hasCondition ? '조건에 맞는 결과가 없습니다' : `등록된 ${definition.name}이(가) 없습니다`}>
-          {hasCondition ? '검색어나 조건을 바꿔 보세요.' : creatable.length > 0 && '오른쪽 위의 등록 버튼으로 추가하세요.'}
+          {hasCondition ? '검색어나 조건을 바꿔 보세요.' : canCreate && '오른쪽 위의 등록 버튼으로 추가하세요.'}
         </EmptyState>
       ) : (
         <>
@@ -116,7 +154,14 @@ function ObjectList({ ciClass: { definition, fields }, family }: { ciClass: CiCl
           <Pagination page={objects.data} onChange={(page) => change('page', [String(page)])} />
         </>
       )}
-    </>
+    </div>
+  )
+  if (definition.code !== 'User') return list
+  return (
+    <div className="flex flex-col gap-5 lg:flex-row">
+      <DepartmentFilter filters={params.getAll('filter')} onChange={(filters) => change('filter', filters)} />
+      {list}
+    </div>
   )
 }
 

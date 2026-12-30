@@ -14,6 +14,7 @@ import { DATA_TYPE_LABELS, formatNumber } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
 import { keys } from '@/lib/queries'
 import type { Attribute, Page } from '@/lib/types'
+import { changeParam } from '@/lib/utils'
 import { AttributeDialog } from './attribute-dialog'
 
 function constraintText(attribute: Attribute) {
@@ -40,11 +41,7 @@ export function AttributesPage() {
     placeholderData: keepPreviousData,
   })
   const change = (name: string, value: string) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set(name, value)
-    else next.delete(name)
-    if (name !== 'page') next.delete('page')
-    setParams(next, { replace: name === 'keyword' })
+    setParams(changeParam(params, name, value), { replace: name === 'keyword' })
   }
 
   return (
