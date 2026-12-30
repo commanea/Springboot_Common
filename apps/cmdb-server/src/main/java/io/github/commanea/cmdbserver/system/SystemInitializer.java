@@ -15,9 +15,12 @@ import io.github.commanea.cmdbserver.object.ObjectView;
 import io.github.commanea.cmdbserver.object.value.ReferenceView;
 import io.github.commanea.cmdbserver.schema.AttributeRequest;
 import io.github.commanea.cmdbserver.schema.AttributeService;
+import io.github.commanea.cmdbserver.schema.CiClass;
 import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
+import io.github.commanea.cmdbserver.schema.ClassField;
 import io.github.commanea.cmdbserver.schema.ClassRequest;
 import io.github.commanea.cmdbserver.schema.ClassRequest.FieldRequest;
+import io.github.commanea.cmdbserver.schema.ClassResponse;
 import io.github.commanea.cmdbserver.schema.ClassService;
 import io.github.commanea.cmdbserver.schema.DataType;
 import java.time.Clock;
@@ -120,6 +123,10 @@ class SystemInitializer implements ApplicationRunner {
             createDashboard();
             setupMapper.insert(4, clock.instant());
         }
+        if (!applied.contains(5)) {
+            addAlertFields();
+            setupMapper.insert(5, clock.instant());
+        }
     }
 
     /** 공통 코드, 접속 세션, 감사 기록 화면의 메뉴를 더한다. 앞 단계의 코드 메뉴는 합쳐진 화면으로 바꾼다. */
@@ -159,6 +166,24 @@ class SystemInitializer implements ApplicationRunner {
         classService.create(SystemClasses.widget(ids), true);
         String schema = findMenu("/classes").map(SystemInitializer::parentId).orElse(null);
         menu("기본 구성", "/packs", "package", Resources.SCHEMA, 30, schema);
+    }
+
+    /** 위젯이 날짜와 기준값을 살피고 메일로 알릴 수 있게 항목을 더한다. */
+    private void addAlertFields() {
+        Map<String, String> ids = existingAttributes("codeText", "sortNumber", "refRole");
+        ClassResponse widget = classService.get("Widget");
+        List<FieldRequest> fields = new ArrayList<>(widget.fields().stream().map(SystemInitializer::keep).toList());
+        fields.addAll(SystemClasses.alertFields(ids));
+        CiClass definition = widget.definition();
+        classService.update(definition.code(), new ClassRequest(definition.code(), definition.name(),
+                definition.description(), definition.icon(), null, false, definition.sortOrder(),
+                definition.readAudited(), fields, definition.version()));
+    }
+
+    private static FieldRequest keep(ClassField field) {
+        return new FieldRequest(field.id(), field.code(), field.name(), field.attributeId(), field.title(),
+                field.required(), field.unique(), field.multiple(), field.searchable(), field.listed(),
+                field.restricted());
     }
 
     private Map<String, String> existingAttributes(String... codes) {
@@ -209,15 +234,13 @@ class SystemInitializer implements ApplicationRunner {
     /** 자신을 가리키는 항목은 클래스가 있어야 만들 수 있으므로, 클래스를 만든 뒤에 더한다. */
     private void createTree(Map<String, String> ids, ClassRequest request, String parentName) {
         List<FieldRequest> fields = classService.create(request, true).fields().stream()
-                .map(field -> new FieldRequest(field.id(), field.code(), field.name(),
-                        field.attributeId(), field.title(), field.required(), field.unique(), field.multiple(),
-                        field.searchable(), field.listed()))
+                .map(SystemInitializer::keep)
                 .collect(Collectors.toCollection(ArrayList::new));
         AttributeRequest reference = SystemClasses.reference(request.code(), request.name());
         addAttribute(ids, reference);
         fields.add(1, SystemClasses.parent(ids, parentName, reference.code()));
         classService.update(request.code(), new ClassRequest(request.code(), request.name(), request.description(),
-                request.icon(), null, false, request.sortOrder(), fields, 0));
+                request.icon(), null, false, request.sortOrder(), request.readAudited(), fields, 0));
     }
 
     private void createMenus() {

@@ -43,6 +43,7 @@ public class AuthenticationService {
     private final TwoFactorService twoFactorService;
     private final OneTimeTokens oneTimeTokens;
     private final ApplicationEventPublisher events;
+    private final AccountRules accountRules;
     private final SecurityProperties properties;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
@@ -52,7 +53,7 @@ public class AuthenticationService {
     AuthenticationService(AccountMapper accountMapper, LoginSessionMapper sessionMapper, GrantMapper grantMapper,
             JwtTokenService jwtTokenService, PasswordEncoder passwordEncoder, LoginAttemptLimiter attemptLimiter,
             AuditService auditService, TwoFactorService twoFactorService, OneTimeTokens oneTimeTokens,
-            ApplicationEventPublisher events, SecurityProperties properties, Clock clock) {
+            ApplicationEventPublisher events, AccountRules accountRules, SecurityProperties properties, Clock clock) {
         this.accountMapper = accountMapper;
         this.sessionMapper = sessionMapper;
         this.grantMapper = grantMapper;
@@ -63,6 +64,7 @@ public class AuthenticationService {
         this.twoFactorService = twoFactorService;
         this.oneTimeTokens = oneTimeTokens;
         this.events = events;
+        this.accountRules = accountRules;
         this.properties = properties;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode(Ids.next());
@@ -108,7 +110,7 @@ public class AuthenticationService {
                 .flatMap(accountMapper::findAccount).orElse(null);
         String hash = account == null || account.passwordHash() == null ? dummyHash : account.passwordHash();
         boolean matched = passwordEncoder.matches(password, hash);
-        if (!matched || account == null || !account.isUsable(now)) {
+        if (!matched || account == null || !accountRules.isUsable(account, now)) {
             handleFailure(account, now, clientIp, "비밀번호 불일치");
             throw new LoginFailedException(ErrorCode.LOGIN_FAILED);
         }
@@ -137,7 +139,7 @@ public class AuthenticationService {
         Account account = oneTimeTokens.findUserId(challenge, OneTimeTokens.Purpose.TWO_FACTOR)
                 .flatMap(accountMapper::findAccount)
                 .orElseThrow(() -> new LoginFailedException(ErrorCode.LOGIN_EXPIRED));
-        if (!account.isUsable(now) || !twoFactorService.verify(account.userId(), code)) {
+        if (!accountRules.isUsable(account, now) || !twoFactorService.verify(account.userId(), code)) {
             handleFailure(account, now, clientIp, "인증 코드 불일치");
             throw new LoginFailedException(ErrorCode.TWO_FACTOR_FAILED);
         }
@@ -146,6 +148,12 @@ public class AuthenticationService {
     }
 
     private Tokens openSession(Account account, Instant now, String clientIp, String userAgent) {
+        PermissionSet permissions = permissionsOf(account.userId());
+        if (!accountRules.isAddressAllowed(permissions, clientIp)) {
+            auditService.record(AuditEvent.LOGIN, false, account.userId(), account.name(), "User", account.userId(),
+                    "허용하지 않은 주소");
+            throw new LoginFailedException(ErrorCode.ADDRESS_NOT_ALLOWED);
+        }
         accountMapper.recordSuccess(account.userId(), now);
         String secret = newSecret();
         LoginSession session = new LoginSession(Ids.next(), account.userId(), Hashes.sha256(secret), null, now, now,
@@ -223,8 +231,12 @@ public class AuthenticationService {
                 .flatMap(session -> accountMapper.findAccount(userId))
                 .filter(account -> Boolean.TRUE.equals(account.enabled()) && account.passwordHash() != null)
                 .map(account -> new CurrentUser(userId, account.loginId(), account.name(), sessionId,
-                        account.mustChangePassword(), twoFactorService.mustSetUp(userId),
-                        new PermissionSet(new HashSet<>(grantMapper.findByUser(userId)))));
+                        accountRules.mustChangePassword(account, clock.instant()), twoFactorService.mustSetUp(userId),
+                        permissionsOf(userId)));
+    }
+
+    private PermissionSet permissionsOf(String userId) {
+        return new PermissionSet(new HashSet<>(grantMapper.findByUser(userId)));
     }
 
     /** 끝난 지 30일이 지난 세션을 지운다. */
@@ -241,7 +253,7 @@ public class AuthenticationService {
             auditService.record(AuditEvent.LOGIN, false, null, null, "User", null, "없는 계정");
             return;
         }
-        if (account.isUsable(now)) {
+        if (accountRules.isUsable(account, now)) {
             accountMapper.increaseFailure(account.userId());
             if (accountMapper.lockWhenExceeded(account.userId(), properties.maxLoginFailures(),
                     now.plus(properties.lockDuration())) > 0) {
@@ -249,7 +261,7 @@ public class AuthenticationService {
             }
         }
         auditService.record(AuditEvent.LOGIN, false, account.userId(), account.name(), "User", account.userId(),
-                account.isUsable(now) ? reason : "잠기거나 중지된 계정");
+                accountRules.isUsable(account, now) ? reason : "잠기거나 중지되거나 오래 쓰지 않은 계정");
     }
 
     private Tokens tokens(LoginSession session, String refreshToken) {

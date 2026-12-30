@@ -1,6 +1,7 @@
 package io.github.commanea.cmdbserver.access;
 
 import io.github.commanea.cmdbserver.schema.CiClass;
+import io.github.commanea.cmdbserver.schema.ClassField;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -55,6 +56,19 @@ public record PermissionSet(Set<Grant> grants) {
             return allows(dedicated.get(), action) || direct && action == Action.READ;
         }
         return direct || (action == Action.READ || !ciClass.system()) && allows(Resources.ALL_CLASSES, action);
+    }
+
+    /**
+     * 항목의 값을 보거나 고칠 수 있는지 확인한다. 제한하지 않은 항목은 클래스 권한만 있으면 되고, 제한한 항목을 고치려면 볼 수도
+     * 있어야 한다.
+     *
+     * @param field  항목
+     * @param action 조회나 수정
+     * @return 할 수 있으면 {@code true}
+     */
+    public boolean allows(ClassField field, Action action) {
+        String resource = Resources.ofField(field.id());
+        return !field.restricted() || allows(resource, Action.READ) && allows(resource, action);
     }
 
     /**

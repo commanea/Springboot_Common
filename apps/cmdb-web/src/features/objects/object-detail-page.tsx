@@ -60,7 +60,7 @@ export function ObjectDetailPage() {
               </Button>
             }
             title={`${data.name}을(를) 삭제할까요?`}
-            description="되돌릴 수 없습니다. 다른 객체가 참조하고 있으면 삭제할 수 없습니다."
+            description="다른 객체가 참조하고 있으면 삭제할 수 없습니다. 삭제한 뒤에는 목록의 삭제한 항목에서 되살릴 수 있습니다."
             actionLabel="삭제"
             destructive
             onConfirm={async () => {

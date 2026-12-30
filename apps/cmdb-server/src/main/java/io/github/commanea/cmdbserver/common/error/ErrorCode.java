@@ -21,6 +21,8 @@ public enum ErrorCode {
     PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "비밀번호를 먼저 바꿔 주세요."),
     /** 2단계 인증을 켜기 전에는 쓸 수 없는 기능. */
     TWO_FACTOR_SETUP_REQUIRED(HttpStatus.FORBIDDEN, "2단계 인증을 먼저 켜 주세요."),
+    /** 관리자가 허용하지 않은 주소에서 접속함. */
+    ADDRESS_NOT_ALLOWED(HttpStatus.FORBIDDEN, "이 위치에서는 관리자 계정을 쓸 수 없습니다."),
     /** 권한 없음. */
     FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다."),
     /** 대상 없음. */

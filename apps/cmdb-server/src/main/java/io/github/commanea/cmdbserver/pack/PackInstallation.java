@@ -167,10 +167,10 @@ final class PackInstallation {
         for (PackField field : fields) {
             requests.add(new FieldRequest(fieldIds.get(field.code()), field.code(), field.name(),
                     attributeIds.get(field.attribute()), field.title(), field.required(), field.unique(),
-                    field.multiple(), field.searchable(), field.listed()));
+                    field.multiple(), field.searchable(), field.listed(), false));
         }
         return new ClassRequest(item.code(), item.name(), item.description(), item.icon(), item.parentCode(),
-                item.abstractClass(), item.sortOrder(), requests, version);
+                item.abstractClass(), item.sortOrder(), false, requests, version);
     }
 
     private boolean exists(String classCode, String filter) {

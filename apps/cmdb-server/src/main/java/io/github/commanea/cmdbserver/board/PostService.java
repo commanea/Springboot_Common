@@ -187,7 +187,7 @@ public class PostService {
     }
 
     private PageResponse<ObjectView> find(String keyword, List<String> filters, PageRequest page) {
-        return objectStore.search(CLASS_CODE, ciClass -> true, keyword, filters, NEWEST, page);
+        return objectStore.search(CLASS_CODE, ciClass -> true, field -> true, keyword, filters, NEWEST, page);
     }
 
     private static String inBoard(String boardId) {

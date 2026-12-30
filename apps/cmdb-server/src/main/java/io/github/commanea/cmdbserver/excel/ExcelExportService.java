@@ -103,7 +103,8 @@ public class ExcelExportService {
     private Export write(String classCode, List<ObjectView> objects, ZoneId zone) {
         ClassCatalog catalog = catalogLoader.load();
         CiClass ciClass = catalog.require(classCode);
-        List<ClassField> fields = catalog.fields(ciClass);
+        List<ClassField> fields = catalog.fields(ciClass).stream()
+                .filter(field -> accessGuard.can(field, Action.READ)).toList();
         ExcelColumns columns = new ExcelColumns(fields);
         boolean family = catalog.withDescendants(ciClass).size() > 1;
         ReferenceLabels labels = labelFactory.create(catalog);

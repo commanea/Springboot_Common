@@ -91,8 +91,14 @@ class FileApiTests extends ApiTestSupport {
         }
         fileService.deleteOrphans();
         assertThat(download(admin, orphan).getStatus()).isEqualTo(404);
-        assertThat(download(admin, removed).getStatus()).isEqualTo(404);
+        assertThat(download(admin, removed).getStatus()).isEqualTo(200);
         assertThat(download(admin, recent).getStatus()).isEqualTo(200);
+        assertThat(download(admin, attached).getStatus()).isEqualTo(200);
+
+        // 객체에서 떨어진 파일은 되살릴 때를 위해 30일 동안 남긴다.
+        jdbcTemplate.update("UPDATE cm_file SET detached_at = ? WHERE id = ?", old.minusDays(30), removed);
+        fileService.deleteOrphans();
+        assertThat(download(admin, removed).getStatus()).isEqualTo(404);
         assertThat(download(admin, attached).getStatus()).isEqualTo(200);
     }
 }

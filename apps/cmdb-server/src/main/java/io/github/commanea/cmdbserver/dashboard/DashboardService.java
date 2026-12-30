@@ -1,7 +1,8 @@
 package io.github.commanea.cmdbserver.dashboard;
 
-import io.github.commanea.cmdbserver.access.AccessGuard;
 import io.github.commanea.cmdbserver.access.Action;
+import io.github.commanea.cmdbserver.access.CurrentUserProvider;
+import io.github.commanea.cmdbserver.access.PermissionSet;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.web.PageRequest;
 import io.github.commanea.cmdbserver.dashboard.DashboardMapper.GroupBy;
@@ -19,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +35,17 @@ public class DashboardService {
     private final ObjectService objectService;
     private final DashboardMapper dashboardMapper;
     private final ClassCatalogLoader catalogLoader;
-    private final AccessGuard accessGuard;
+    private final CurrentUserProvider currentUserProvider;
+    private final Watcher watcher;
 
     DashboardService(ObjectReader objectReader, ObjectService objectService, DashboardMapper dashboardMapper,
-            ClassCatalogLoader catalogLoader, AccessGuard accessGuard) {
+            ClassCatalogLoader catalogLoader, CurrentUserProvider currentUserProvider, Watcher watcher) {
         this.objectReader = objectReader;
         this.objectService = objectService;
         this.dashboardMapper = dashboardMapper;
         this.catalogLoader = catalogLoader;
-        this.accessGuard = accessGuard;
+        this.currentUserProvider = currentUserProvider;
+        this.watcher = watcher;
     }
 
     /**
@@ -52,32 +56,55 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public List<WidgetView> widgets() {
         ClassCatalog catalog = catalogLoader.load();
-        return objectReader.readAll(catalog, Widget.CLASS_CODE, List.of("enabled:eq:true"), "sortOrder").stream()
+        return enabledWidgets().stream()
                 .map(view -> calculate(catalog, view)).filter(Objects::nonNull).toList();
     }
 
-    private WidgetView calculate(ClassCatalog catalog, ObjectView view) {
-        Widget widget;
+    /**
+     * 사용 중인 위젯을 모두 읽는다. 권한은 확인하지 않는다.
+     *
+     * @return 위젯 객체
+     */
+    List<ObjectView> enabledWidgets() {
+        return objectReader.readAll(catalogLoader.load(), Widget.CLASS_CODE, List.of("enabled:eq:true"), "sortOrder");
+    }
+
+    /**
+     * 저장된 위젯을 해석한다.
+     *
+     * @param catalog 모든 클래스
+     * @param view    위젯 객체
+     * @return 위젯. 만든 뒤에 클래스나 항목이 지워졌으면 비어 있다
+     */
+    static Optional<Widget> toWidget(ClassCatalog catalog, ObjectView view) {
         try {
-            widget = Widget.of(catalog, text(view, "view"), text(view, "target"), text(view, "groupField"),
-                    text(view, "sumField"));
+            return Optional.of(Widget.of(catalog, code -> Objects.toString(view.values().get(code), null)));
         } catch (ApiException e) {
-            // 위젯을 만든 뒤에 클래스나 항목이 지워졌다. 나머지 위젯은 보여 준다.
+            return Optional.empty();
+        }
+    }
+
+    private WidgetView calculate(ClassCatalog catalog, ObjectView view) {
+        PermissionSet permissions = currentUserProvider.require().permissions();
+        Widget widget = toWidget(catalog, view).filter(item -> item.isReadable(permissions)).orElse(null);
+        if (widget == null) {
             return null;
         }
         CiClass target = widget.target();
-        if (!accessGuard.can(target, Action.READ)) {
-            return null;
+        if (widget.view().isAlert()) {
+            return new WidgetView(view.id(), view.name(), widget.view(), target.code(), target.name(), null, null,
+                    BigDecimal.valueOf(watcher.count(catalog, widget, permissions)), List.of(), List.of(),
+                    watcher.find(catalog, widget, permissions, RECENT.size()));
         }
         List<String> classIds = catalog.withDescendants(target).stream()
-                .filter(ciClass -> accessGuard.can(ciClass, Action.READ)).map(CiClass::id).toList();
+                .filter(ciClass -> permissions.allows(ciClass, Action.READ)).map(CiClass::id).toList();
         String sumFieldId = widget.sum() == null ? null : widget.sum().id();
         BigDecimal total = dashboardMapper.total(classIds, sumFieldId);
         return new WidgetView(view.id(), view.name(), widget.view(), target.code(), target.name(),
                 widget.group() == null ? null : widget.group().code(),
                 widget.sum() == null ? null : widget.sum().name(), total,
                 widget.view() == Widget.View.BAR ? bars(catalog, widget, classIds, sumFieldId, total) : List.of(),
-                widget.view() == Widget.View.RECENT ? recent(target) : List.of());
+                widget.view() == Widget.View.RECENT ? recent(target) : List.of(), null);
     }
 
     private List<Bar> bars(ClassCatalog catalog, Widget widget, List<String> classIds, String sumFieldId,
@@ -129,9 +156,5 @@ public class DashboardService {
                 .map(object -> new Recent(object.id(), object.classCode(), object.name(), object.updatedAt(),
                         object.updatedByName()))
                 .toList();
-    }
-
-    private static String text(ObjectView view, String field) {
-        return (String) view.values().get(field);
     }
 }

@@ -80,16 +80,18 @@ public class ObjectStore {
      * 클래스의 객체를 나누지 않고 모두 조회한다. 부서나 메뉴처럼 전체를 한 화면에 보여 줄 때 쓴다.
      *
      * @param classCode 클래스 코드
+     * @param usable    조건과 정렬에 쓸 수 있는 항목을 고르는 조건
      * @param filters   {@code 항목:연산:값} 형식의 조건
      * @param sort      정렬
      * @return 객체
      */
     @Transactional(readOnly = true)
-    public List<ObjectView> all(String classCode, List<String> filters, String sort) {
+    public List<ObjectView> all(String classCode, Predicate<ClassField> usable, List<String> filters, String sort) {
         ClassCatalog catalog = catalogLoader.load();
         CiClass ciClass = catalog.require(classCode);
-        long total = objectMapper.count(criteriaParser.parse(List.of(ciClass), catalog.fields(ciClass), null,
-                filters, sort, new PageRequest(0, 1)));
+        long total = objectMapper.count(criteriaParser.parse(List.of(ciClass),
+                catalog.fields(ciClass).stream().filter(usable).toList(), null, filters, sort,
+                new PageRequest(0, 1)));
         if (total > MAX_ALL) {
             throw ApiException.conflict("객체가 " + MAX_ALL + "개를 넘어 한꺼번에 볼 수 없습니다. 목록에서 찾아 주세요.");
         }
@@ -101,6 +103,7 @@ public class ObjectStore {
      *
      * @param classCode 클래스 코드
      * @param readable  결과에 넣을 클래스를 고르는 조건
+     * @param usable    검색어, 조건, 정렬에 쓸 수 있는 항목을 고르는 조건
      * @param keyword   검색어
      * @param filters   {@code 항목:연산:값} 형식의 조건
      * @param sort      정렬
@@ -108,13 +111,13 @@ public class ObjectStore {
      * @return 한 페이지
      */
     @Transactional(readOnly = true)
-    public PageResponse<ObjectView> search(String classCode, Predicate<CiClass> readable, String keyword,
-            List<String> filters, String sort, PageRequest page) {
+    public PageResponse<ObjectView> search(String classCode, Predicate<CiClass> readable,
+            Predicate<ClassField> usable, String keyword, List<String> filters, String sort, PageRequest page) {
         ClassCatalog catalog = catalogLoader.load();
         CiClass ciClass = catalog.require(classCode);
         ObjectCriteria criteria = criteriaParser.parse(
                 catalog.withDescendants(ciClass).stream().filter(readable).toList(),
-                catalog.fields(ciClass), keyword, filters, sort, page);
+                catalog.fields(ciClass).stream().filter(usable).toList(), keyword, filters, sort, page);
         List<ObjectView> items = objectReader.toViews(catalog, objectMapper.search(criteria));
         return PageResponse.of(items, objectMapper.count(criteria), page);
     }
@@ -157,7 +160,11 @@ public class ObjectStore {
         if (ciClass.abstractClass()) {
             throw ApiException.conflict("추상 클래스에는 객체를 만들 수 없습니다. 하위 클래스를 골라 주세요.");
         }
-        String id = Ids.next();
+        return create(Ids.next(), catalog, ciClass, request, trusted);
+    }
+
+    private ObjectView create(String id, ClassCatalog catalog, CiClass ciClass, Map<String, JsonNode> request,
+            Set<String> trusted) {
         List<ClassField> fields = catalog.fields(ciClass);
         Map<String, List<StoredValue>> values = objectValidator.validate(fields, request, Map.of(),
                 new ValueContext(catalog, id, trusted));
@@ -265,16 +272,73 @@ public class ObjectStore {
      *
      * @param id       객체 ID
      * @param readable 결과에 넣을 클래스를 고르는 조건
+     * @param hiddenFieldIds 결과에서 뺄 항목
      * @param page     페이지 조건
      * @return 한 페이지
      */
     @Transactional(readOnly = true)
-    public PageResponse<ObjectReference> references(String id, Predicate<CiClass> readable, PageRequest page) {
+    public PageResponse<ObjectReference> references(String id, Predicate<CiClass> readable,
+            Set<String> hiddenFieldIds, PageRequest page) {
         ClassCatalog catalog = catalogLoader.load();
         find(id);
         List<String> classIds = catalog.all().stream().filter(readable).map(CiClass::id).toList();
-        return PageResponse.of(objectMapper.findReferences(id, classIds, page.offset(), page.size()),
-                objectMapper.countReferences(id, classIds), page);
+        return PageResponse.of(objectMapper.findReferences(id, classIds, hiddenFieldIds, page.offset(), page.size()),
+                objectMapper.countReferences(id, classIds, hiddenFieldIds), page);
+    }
+
+    /**
+     * 삭제한 뒤 되살리지 않은 객체를 최근 것부터 조회한다.
+     *
+     * @param classCode 클래스 코드
+     * @param readable  결과에 넣을 클래스를 고르는 조건
+     * @param page      페이지 조건
+     * @return 한 페이지
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<DeletedObject> deleted(String classCode, Predicate<CiClass> readable, PageRequest page) {
+        ClassCatalog catalog = catalogLoader.load();
+        List<String> codes = catalog.withDescendants(catalog.require(classCode)).stream().filter(readable)
+                .map(CiClass::code).toList();
+        return PageResponse.of(objectMapper.findDeleted(codes, page.offset(), page.size()),
+                objectMapper.countDeleted(codes), page);
+    }
+
+    /**
+     * 삭제한 객체의 클래스를 찾는다.
+     *
+     * @param id 객체 ID
+     * @return 클래스 코드
+     */
+    @Transactional(readOnly = true)
+    public String deletedClassCode(String id) {
+        return lastDeletion(id).classCode();
+    }
+
+    /**
+     * 삭제할 때의 값으로 객체를 되살린다. ID가 같으므로 변경 이력이 이어진다. 지금의 클래스에 없는 항목은 버리고, 나머지 규칙은
+     * 새로 등록할 때와 같이 확인한다.
+     *
+     * @param id 객체 ID
+     * @return 되살린 결과
+     */
+    @Transactional
+    public RestoreResult restore(String id) {
+        HistoryRow deletion = lastDeletion(id);
+        ClassCatalog catalog = catalogLoader.load();
+        CiClass ciClass = catalog.require(deletion.classCode());
+        Snapshot snapshot = new Snapshot(jsonMapper.readTree(deletion.snapshot()), catalog.fields(ciClass),
+                fileId -> fileService.isDetachedFrom(fileId, id));
+        ObjectView restored = create(id, catalog, ciClass, snapshot.toRequest(), Set.of());
+        auditService.record(AuditEvent.RESTORE, true, ciClass.code(), id, null);
+        return new RestoreResult(restored, snapshot.lostFiles());
+    }
+
+    private HistoryRow lastDeletion(String id) {
+        if (objectMapper.findById(id).isPresent()) {
+            throw ApiException.conflict("삭제되지 않은 객체입니다.");
+        }
+        return objectMapper.findHistory(id, 0, 1).stream().findFirst()
+                .filter(row -> row.actionType() == ChangeType.DELETE).orElseThrow(ApiException::notFound);
     }
 
     private ObjectRow find(String id) {

@@ -21,6 +21,9 @@ public final class Resources {
     /** 모든 클래스. */
     public static final String ALL_CLASSES = CLASS_PREFIX + "*";
 
+    /** 제한한 항목의 앞부분. 뒤에 항목의 ID가 온다. */
+    public static final String FIELD_PREFIX = "field:";
+
     /** 클래스 권한 대신 전용 자원으로 바꾸는 클래스와 그 자원. */
     private static final Map<String, String> DEDICATED = Map.of("User", SECURITY, "Role", SECURITY,
             "Board", BOARD, "Post", BOARD, "Comment", BOARD);
@@ -36,6 +39,16 @@ public final class Resources {
      */
     public static String ofClass(String classCode) {
         return CLASS_PREFIX + classCode;
+    }
+
+    /**
+     * 제한한 항목의 자원 이름을 만든다.
+     *
+     * @param fieldId 항목 ID
+     * @return 자원 이름
+     */
+    public static String ofField(String fieldId) {
+        return FIELD_PREFIX + fieldId;
     }
 
     /**

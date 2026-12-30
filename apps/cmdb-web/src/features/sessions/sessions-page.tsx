@@ -25,7 +25,7 @@ function Sessions() {
       <div className="mb-3">
         <SearchInput
           value={params.get('keyword') ?? ''}
-          onChange={(value) => setParams(changeParam(params, 'keyword', value), { replace: true })}
+          onChange={(value) => setParams(changeParam('keyword', value), { replace: true })}
           placeholder="사용자 이름이나 접속 주소"
         />
       </div>
@@ -38,7 +38,7 @@ function Sessions() {
       ) : (
         <>
           <SessionTable showUser sessions={sessions.data.items} currentId={currentId} onRevoke={revoke} />
-          <Pagination page={sessions.data} onChange={(page) => setParams(changeParam(params, 'page', String(page)))} />
+          <Pagination page={sessions.data} onChange={(page) => setParams(changeParam('page', String(page)))} />
         </>
       )}
     </>

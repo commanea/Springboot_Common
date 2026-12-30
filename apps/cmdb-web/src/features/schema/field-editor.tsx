@@ -96,7 +96,7 @@ export function FieldEditor({ inherited, fields, errors, editable, onChange }: F
                   />
                 </TableCell>
                 {FIELD_FLAGS.map(({ name, label: flagLabel }) => {
-                  const fixed = field.system && name !== 'searchable' && name !== 'listed'
+                  const fixed = field.system && !['searchable', 'listed', 'restricted'].includes(name)
                   return (
                     <TableCell key={name} className="px-1 pt-4.5 text-center">
                       <Checkbox

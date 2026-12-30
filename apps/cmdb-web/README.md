@@ -31,6 +31,8 @@ CMDB_ADMIN_PASSWORD='서버와 같은 값' npm run e2e
 
 `npm run build`로 만든 `dist`를 웹 서버에 올리고 `/api`를 서버로 전달합니다. 예시는 [deploy/nginx.conf](deploy/nginx.conf)에 있습니다.
 
+Docker를 쓰면 `cmdb-server` 폴더에서 `docker compose up -d --build`를 먼저 실행합니다. 이 폴더의 `certs`에 HTTPS 인증서를 `cmdb.crt`, `cmdb.key`로 두고 같은 명령을 실행하면 443 포트로 열립니다.
+
 ## 부품
 
 `src/components/ui`는 shadcn/ui의 구조를 따른 부품입니다. 더 필요하면 `npx shadcn@latest add 이름`으로 추가합니다.

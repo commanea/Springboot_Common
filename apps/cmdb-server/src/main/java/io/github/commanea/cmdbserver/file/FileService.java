@@ -8,6 +8,7 @@ import io.github.commanea.cmdbserver.common.Ids;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
 import io.github.commanea.cmdbserver.schema.CiClass;
+import io.github.commanea.cmdbserver.schema.ClassCatalog;
 import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,7 +16,9 @@ import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -122,9 +125,11 @@ public class FileService {
             }
         } else {
             String classId = fileMapper.findOwnerClassId(id).orElseThrow(ApiException::notFound);
-            CiClass owner = catalogLoader.load().byId(classId);
+            ClassCatalog catalog = catalogLoader.load();
+            CiClass owner = catalog.byId(classId);
             if (readRules.stream().noneMatch(rule -> rule.canRead(owner.code(), file.objectId()))) {
                 accessGuard.require(owner, Action.READ);
+                requireFields(catalog, owner, fileMapper.findFieldIds(id));
             }
         }
         return new Download(file, fileStorage.load(file.storageKey()));
@@ -150,13 +155,27 @@ public class FileService {
      */
     @Transactional
     public void detachExcept(String objectId, Set<String> keep) {
-        fileMapper.detachExcept(objectId, keep);
+        fileMapper.detachExcept(objectId, keep, clock.instant());
+    }
+
+    /**
+     * 객체에서 떨어졌지만 아직 남아 있는 파일인지 확인한다.
+     *
+     * @param id       파일 ID
+     * @param objectId 붙어 있던 객체의 ID
+     * @return 그 객체에 다시 붙일 수 있으면 {@code true}
+     */
+    @Transactional(readOnly = true)
+    public boolean isDetachedFrom(String id, String objectId) {
+        return fileMapper.countDetachedFrom(id, objectId) == 1;
     }
 
     /** 오랫동안 객체에 붙지 않은 파일을 지운다. */
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT5M")
     public void deleteOrphans() {
-        for (StoredFile file : fileMapper.findOrphans(clock.instant().minus(properties.orphanTtl()), CLEANUP_SIZE)) {
+        Instant now = clock.instant();
+        for (StoredFile file : fileMapper.findOrphans(now.minus(properties.orphanTtl()),
+                now.minus(properties.detachedTtl()), CLEANUP_SIZE)) {
             // 그 사이 객체에 붙은 파일은 지워지지 않는다.
             if (fileMapper.deleteOrphan(file.id()) == 1) {
                 try {
@@ -165,6 +184,14 @@ public class FileService {
                     log.warn("파일의 내용을 지우지 못했습니다: {}", file.storageKey(), e);
                 }
             }
+        }
+    }
+
+    /** 제한한 항목의 첨부는 그 항목을 볼 수 있어야 받는다. */
+    private void requireFields(ClassCatalog catalog, CiClass owner, List<String> fieldIds) {
+        if (catalog.fields(owner).stream().filter(field -> fieldIds.contains(field.id()))
+                .anyMatch(field -> !accessGuard.can(field, Action.READ))) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
         }
     }
 

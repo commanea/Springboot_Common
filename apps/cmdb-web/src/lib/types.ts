@@ -88,6 +88,8 @@ export interface ClassField extends Constraints {
   multiple: boolean
   searchable: boolean
   listed: boolean
+  /** 따로 권한을 받은 역할만 보고 고친다. */
+  restricted: boolean
   system: boolean
   attributeId: string
   attributeName: string
@@ -101,6 +103,8 @@ export interface ClassDefinition {
   description: string | null
   icon: string | null
   abstractClass: boolean
+  /** 조회할 때마다 감사 기록을 남긴다. */
+  readAudited: boolean
   system: boolean
   sortOrder: number
   version: number
@@ -193,6 +197,17 @@ export interface AccountStatus {
   lockedUntil: string | null
   lastLoginAt: string | null
   twoFactorEnabled: boolean
+  /** 오래 로그인하지 않아 멈춘 계정. */
+  dormant: boolean
+}
+
+/** 삭제한 객체. */
+export interface DeletedObject {
+  id: string
+  classCode: string
+  name: string
+  deletedAt: string
+  deletedByName: string | null
 }
 
 /** 본인의 2단계 인증 상태. */
@@ -223,6 +238,9 @@ export type AuditEvent =
   | 'IMPORT'
   | 'TWO_FACTOR_ENABLE'
   | 'TWO_FACTOR_DISABLE'
+  | 'VIEW'
+  | 'DOWNLOAD'
+  | 'RESTORE'
 
 /** 감사 기록 한 건. */
 export interface AuditEntry {
@@ -328,7 +346,7 @@ export interface Graph {
 }
 
 /** 위젯의 모양. */
-export type WidgetViewType = 'NUMBER' | 'BAR' | 'RECENT'
+export type WidgetViewType = 'NUMBER' | 'BAR' | 'RECENT' | 'DUE' | 'SHORTAGE'
 
 /** 막대 하나. 값이 없는 객체와 나머지는 `label`과 `key`가 없다. */
 export interface WidgetBar {
@@ -336,6 +354,17 @@ export interface WidgetBar {
   key: string | null
   rest: boolean
   value: number
+}
+
+/** 날짜나 기준값을 살핀 결과. */
+export interface WidgetWatch {
+  field: string
+  fieldName: string
+  limitName: string | null
+  /** 살핀 기간. 목록의 조건에 그대로 쓴다. 기준값을 살폈으면 `null`이다. */
+  from: string | null
+  until: string | null
+  items: { id: string; classCode: string; name: string; value: string; limit: string | null }[]
 }
 
 /** 계산한 위젯. */
@@ -352,6 +381,8 @@ export interface Widget {
   total: number
   bars: WidgetBar[]
   recent: { id: string; classCode: string; name: string; updatedAt: string; updatedByName: string | null }[]
+  /** 살핀 결과. 알림이 아니면 `null`이다. */
+  watch: WidgetWatch | null
 }
 
 /** 엑셀을 가져온 결과. */

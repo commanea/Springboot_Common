@@ -4,7 +4,7 @@
 
     <select id="findAll" resultType="io.github.commanea.cmdbserver.schema.CiClass">
         SELECT id, code, name, description, icon, parent_id, abstract_yn AS abstract_class,
-               system_yn AS "system", sort_order, version, updated_at
+               system_yn AS "system", sort_order, read_audited_yn AS read_audited, version, updated_at
         FROM cm_class
         ORDER BY system_yn, sort_order, name, id
     </select>
@@ -12,7 +12,7 @@
     <select id="findAllFields" resultType="io.github.commanea.cmdbserver.schema.ClassField">
         SELECT f.id, f.class_id, c.code AS class_code, f.code, f.name, f.title_yn AS title,
                f.required_yn AS required, f.unique_yn AS "unique", f.multiple_yn AS multiple,
-               f.searchable_yn AS searchable, f.listed_yn AS listed, f.system_yn AS "system", f.sort_order,
+               f.searchable_yn AS searchable, f.listed_yn AS listed, f.restricted_yn AS restricted, f.system_yn AS "system", f.sort_order,
                a.id AS attribute_id, a.name AS attribute_name, a.data_type, r.code AS ref_class_code,
                a.code_group, a.max_length, a.min_value, a.max_value, a.pattern
         FROM cm_class_field f
@@ -24,16 +24,17 @@
     <insert id="insert">
         <bind name="now" value="@java.time.Instant@now()"/>
         INSERT INTO cm_class (id, code, name, description, icon, parent_id, abstract_yn, system_yn, sort_order,
-                              version, created_at, created_by, updated_at, updated_by)
+                              read_audited_yn, version, created_at, created_by, updated_at, updated_by)
         VALUES (#{c.id}, #{c.code}, #{c.name}, #{c.description}, #{c.icon}, #{c.parentId}, #{c.abstractClass},
-                #{c.system}, #{c.sortOrder}, 0, #{now}, #{actor}, #{now}, #{actor})
+                #{c.system}, #{c.sortOrder}, #{c.readAudited}, 0, #{now}, #{actor}, #{now}, #{actor})
     </insert>
 
     <update id="update">
         <bind name="now" value="@java.time.Instant@now()"/>
         UPDATE cm_class
         SET name = #{c.name}, description = #{c.description}, icon = #{c.icon}, abstract_yn = #{c.abstractClass},
-            sort_order = #{c.sortOrder}, version = version + 1, updated_at = #{now}, updated_by = #{actor}
+            sort_order = #{c.sortOrder}, read_audited_yn = #{c.readAudited}, version = version + 1,
+            updated_at = #{now}, updated_by = #{actor}
         WHERE id = #{c.id} AND version = #{c.version}
     </update>
 
@@ -43,15 +44,16 @@
 
     <insert id="insertField">
         INSERT INTO cm_class_field (id, class_id, attribute_id, code, name, title_yn, required_yn, unique_yn,
-                                    multiple_yn, searchable_yn, listed_yn, system_yn, sort_order)
+                                    multiple_yn, searchable_yn, listed_yn, restricted_yn, system_yn, sort_order)
         VALUES (#{id}, #{classId}, #{attributeId}, #{code}, #{name}, #{title}, #{required}, #{unique},
-                #{multiple}, #{searchable}, #{listed}, #{system}, #{sortOrder})
+                #{multiple}, #{searchable}, #{listed}, #{restricted}, #{system}, #{sortOrder})
     </insert>
 
     <update id="updateField">
         UPDATE cm_class_field
         SET name = #{name}, title_yn = #{title}, required_yn = #{required}, unique_yn = #{unique},
-            multiple_yn = #{multiple}, searchable_yn = #{searchable}, listed_yn = #{listed}, sort_order = #{sortOrder}
+            multiple_yn = #{multiple}, searchable_yn = #{searchable}, listed_yn = #{listed},
+            restricted_yn = #{restricted}, sort_order = #{sortOrder}
         WHERE id = #{id}
     </update>
 

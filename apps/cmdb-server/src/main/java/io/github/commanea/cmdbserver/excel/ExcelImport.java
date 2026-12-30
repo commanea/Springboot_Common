@@ -42,12 +42,12 @@ final class ExcelImport {
     private int unchanged;
 
     ExcelImport(ObjectService objectService, JsonMapper jsonMapper, ClassCatalog catalog, CiClass ciClass,
-            ReferenceLabels labels, ExcelValues values) {
+            List<ClassField> readableFields, ReferenceLabels labels, ExcelValues values) {
         this.objectService = objectService;
         this.jsonMapper = jsonMapper;
         this.catalog = catalog;
         this.ciClass = ciClass;
-        this.columns = new ExcelColumns(catalog.fields(ciClass));
+        this.columns = new ExcelColumns(readableFields);
         this.labels = labels;
         this.values = values;
     }

@@ -1,0 +1,8 @@
+# 이미지를 만들 때 쓰는 것만 넣는다. 비밀 설정과 데이터가 들어가지 않는다.
+*
+!.mvn
+!mvnw
+!pom.xml
+!src
+**/application-local.*
+**/application-secret.*

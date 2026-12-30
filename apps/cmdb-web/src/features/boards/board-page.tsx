@@ -104,7 +104,7 @@ function PostList({ board }: { board: Board }) {
     queryFn: ({ signal }) => api.get<Page<PostSummary>>(`/boards/${board.id}/posts?${query}`, signal),
     placeholderData: keepPreviousData,
   })
-  const change = (name: string, value: string) => setParams(changeParam(params, name, value), { replace: name === 'keyword' })
+  const change = (name: string, value: string) => setParams(changeParam(name, value), { replace: name === 'keyword' })
   // 찾는 중에는 결과만 보여 준다.
   const pinned = keyword ? [] : (notices.data ?? [])
   return (

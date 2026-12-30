@@ -4,6 +4,7 @@ import io.github.commanea.cmdbserver.auth.OneTimeTokens.Purpose;
 import io.github.commanea.cmdbserver.common.error.ApiException;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
 import io.github.commanea.cmdbserver.mail.MailService;
+import java.time.Clock;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
@@ -18,16 +19,21 @@ public class PasswordResetService {
     private static final Duration MIN_INTERVAL = Duration.ofMinutes(1);
 
     private final AccountMapper accountMapper;
+    private final AccountRules accountRules;
+    private final Clock clock;
     private final OneTimeTokens tokens;
     private final PasswordService passwordService;
     private final LoginAttemptLimiter attemptLimiter;
     private final MailService mailService;
     private final TaskExecutor taskExecutor;
 
-    PasswordResetService(AccountMapper accountMapper, OneTimeTokens tokens, PasswordService passwordService,
+    PasswordResetService(AccountMapper accountMapper, AccountRules accountRules, Clock clock,
+            OneTimeTokens tokens, PasswordService passwordService,
             LoginAttemptLimiter attemptLimiter, MailService mailService,
             @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor) {
         this.accountMapper = accountMapper;
+        this.accountRules = accountRules;
+        this.clock = clock;
         this.tokens = tokens;
         this.passwordService = passwordService;
         this.attemptLimiter = attemptLimiter;
@@ -55,7 +61,7 @@ public class PasswordResetService {
 
     private void sendLink(String loginId) {
         accountMapper.findUserIdByLoginHash(Account.loginHash(loginId)).flatMap(accountMapper::findAccount)
-                .filter(account -> Boolean.TRUE.equals(account.enabled()) && account.passwordHash() != null)
+                .filter(account -> canReset(account))
                 .filter(account -> !tokens.issuedWithin(account.userId(), Purpose.PASSWORD_RESET, MIN_INTERVAL))
                 .ifPresent(account -> accountMapper.findEmail(account.userId())
                         .ifPresent(email -> sendLink(account, email)));
@@ -82,10 +88,16 @@ public class PasswordResetService {
     @Transactional
     public void confirm(String token, String newPassword) {
         String userId = tokens.findUserId(token, Purpose.PASSWORD_RESET)
-                .filter(id -> accountMapper.findAccount(id).filter(account -> Boolean.TRUE.equals(account.enabled()))
+                .filter(id -> accountMapper.findAccount(id).filter(account -> canReset(account))
                         .isPresent())
                 .orElseThrow(() -> new ApiException(ErrorCode.INVALID_REQUEST,
                         "시간이 지났거나 이미 쓴 주소입니다. 다시 요청해 주세요."));
         passwordService.replace(userId, newPassword);
+    }
+
+    /** 잠긴 계정은 풀 수 있지만, 중지하거나 오래 쓰지 않은 계정은 관리자만 다시 열 수 있다. */
+    private boolean canReset(Account account) {
+        return Boolean.TRUE.equals(account.enabled()) && account.passwordHash() != null
+                && !accountRules.isDormant(account, clock.instant());
     }
 }

@@ -20,11 +20,14 @@ public class ObjectService {
     private final ObjectStore objectStore;
     private final ClassCatalogLoader catalogLoader;
     private final AccessGuard accessGuard;
+    private final FieldGuard fieldGuard;
 
-    ObjectService(ObjectStore objectStore, ClassCatalogLoader catalogLoader, AccessGuard accessGuard) {
+    ObjectService(ObjectStore objectStore, ClassCatalogLoader catalogLoader, AccessGuard accessGuard,
+            FieldGuard fieldGuard) {
         this.objectStore = objectStore;
         this.catalogLoader = catalogLoader;
         this.accessGuard = accessGuard;
+        this.fieldGuard = fieldGuard;
     }
 
     /**
@@ -38,7 +41,7 @@ public class ObjectService {
     @Transactional(readOnly = true)
     public List<ObjectView> all(String classCode, List<String> filters, String sort) {
         requireClass(classCode, Action.READ);
-        return objectStore.all(classCode, filters, sort);
+        return fieldGuard.mask(objectStore.all(classCode, fieldGuard::isReadable, filters, sort));
     }
 
     /**
@@ -55,7 +58,9 @@ public class ObjectService {
     public PageResponse<ObjectView> search(String classCode, String keyword, List<String> filters, String sort,
             PageRequest page) {
         requireClass(classCode, Action.READ);
-        return objectStore.search(classCode, this::isReadable, keyword, filters, sort, page);
+        PageResponse<ObjectView> found = objectStore.search(classCode, this::isReadable, fieldGuard::isReadable,
+                keyword, filters, sort, page);
+        return PageResponse.of(fieldGuard.mask(found.items()), found.total(), page);
     }
 
     /**
@@ -67,7 +72,7 @@ public class ObjectService {
     @Transactional(readOnly = true)
     public ObjectView get(String id) {
         requireObject(id, Action.READ);
-        return objectStore.get(id);
+        return fieldGuard.mask(objectStore.get(id));
     }
 
     /**
@@ -80,7 +85,8 @@ public class ObjectService {
     @Transactional
     public ObjectView create(String classCode, Map<String, JsonNode> request) {
         requireClass(classCode, Action.CREATE);
-        return objectStore.create(classCode, request, Set.of());
+        fieldGuard.requireWritable(classCode, request.keySet());
+        return fieldGuard.mask(objectStore.create(classCode, request, Set.of()));
     }
 
     /**
@@ -92,8 +98,9 @@ public class ObjectService {
      */
     @Transactional
     public ObjectView update(String id, ObjectRequest request) {
-        requireObject(id, Action.UPDATE);
-        return objectStore.update(id, request);
+        CiClass ciClass = requireObject(id, Action.UPDATE);
+        fieldGuard.requireWritable(ciClass.code(), request.values().keySet());
+        return fieldGuard.mask(objectStore.update(id, request));
     }
 
     /**
@@ -129,8 +136,10 @@ public class ObjectService {
      */
     @Transactional(readOnly = true)
     public PageResponse<ObjectHistory> history(String id, PageRequest page) {
-        requireObject(id, Action.READ);
-        return objectStore.history(id, page);
+        CiClass ciClass = requireObject(id, Action.READ);
+        PageResponse<ObjectHistory> history = objectStore.history(id, page);
+        return PageResponse.of(history.items().stream().map(item -> fieldGuard.mask(ciClass.code(), item)).toList(),
+                history.total(), page);
     }
 
     /**
@@ -143,15 +152,43 @@ public class ObjectService {
     @Transactional(readOnly = true)
     public PageResponse<ObjectReference> references(String id, PageRequest page) {
         requireObject(id, Action.READ);
-        return objectStore.references(id, this::isReadable, page);
+        return objectStore.references(id, this::isReadable, fieldGuard.hiddenFieldIds(), page);
+    }
+
+    /**
+     * 삭제한 객체를 최근 것부터 조회한다. 하위 클래스의 객체도 나온다.
+     *
+     * @param classCode 클래스 코드
+     * @param page      페이지 조건
+     * @return 한 페이지
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<DeletedObject> deleted(String classCode, PageRequest page) {
+        requireClass(classCode, Action.READ);
+        return objectStore.deleted(classCode, this::isReadable, page);
+    }
+
+    /**
+     * 삭제한 객체를 되살린다. 등록할 권한이 필요하다.
+     *
+     * @param id 객체 ID
+     * @return 되살린 결과
+     */
+    @Transactional
+    public RestoreResult restore(String id) {
+        requireClass(objectStore.deletedClassCode(id), Action.CREATE);
+        RestoreResult result = objectStore.restore(id);
+        return new RestoreResult(fieldGuard.mask(result.object()), result.lostFiles());
     }
 
     private void requireClass(String classCode, Action action) {
         accessGuard.require(catalogLoader.load().require(classCode), action);
     }
 
-    private void requireObject(String id, Action action) {
-        accessGuard.require(objectStore.classOf(id), action);
+    private CiClass requireObject(String id, Action action) {
+        CiClass ciClass = objectStore.classOf(id);
+        accessGuard.require(ciClass, action);
+        return ciClass;
     }
 
     private boolean isReadable(CiClass ciClass) {

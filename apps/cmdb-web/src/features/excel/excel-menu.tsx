@@ -5,9 +5,8 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
 import type { ClassDefinition } from '@/lib/types'
+import { timeZone, todayStamp } from '@/lib/utils'
 import { ImportDialog } from './import-dialog'
-
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 /** 목록을 엑셀로 내보내고 가져오는 메뉴. */
 export function ExcelMenu({ definition, query, canImport }: {
@@ -35,9 +34,7 @@ export function ExcelMenu({ definition, query, canImport }: {
     params.delete('page')
     params.delete('view')
     params.set('zone', timeZone())
-    const now = new Date()
-    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('')
-    return save(params, `${definition.name}_${day}`)
+    return save(params, `${definition.name}_${todayStamp()}`)
   }
 
   return (

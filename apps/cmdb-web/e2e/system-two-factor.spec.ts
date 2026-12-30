@@ -75,6 +75,8 @@ test('메일의 링크로 비밀번호를 바꿔도 2단계 인증은 남는다'
   test.skip(!mailFile, 'CMDB_MAIL_FILE이 없음')
   await page.goto('/')
   await page.getByRole('link', { name: '비밀번호를 잊었습니다' }).click()
+  // 로그인 화면에도 같은 이름의 입력란이 있으므로 화면이 바뀐 뒤에 적는다.
+  await expect(page.getByRole('heading', { name: '비밀번호 재설정' })).toBeVisible()
   await page.getByLabel('로그인 ID').fill(member.id)
   await page.getByRole('button', { name: '메일 보내기' }).click()
   await expect(page.getByRole('heading', { name: '메일을 확인해 주세요' })).toBeVisible()

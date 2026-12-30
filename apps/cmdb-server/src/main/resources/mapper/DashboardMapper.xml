@@ -55,4 +55,68 @@
                  CASE WHEN <include refid="itemKey"/> IS NULL THEN 1 ELSE 0 END, <include refid="itemKey"/>
         OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
     </select>
+
+    <!-- 사용하지 않는다고 표시한 객체는 알리지 않는다. -->
+    <sql id="watched">
+        FROM cm_object_value w
+        JOIN cm_object o ON o.id = w.object_id
+        <if test="c.limitFieldId != null">
+            JOIN cm_object_value l ON l.object_id = w.object_id AND l.field_id = #{c.limitFieldId} AND l.seq = 0
+        </if>
+        WHERE w.field_id = #{c.watchFieldId} AND w.seq = 0
+        <choose>
+            <when test="c.limitFieldId != null">AND w.number_value &lt;= l.number_value</when>
+            <otherwise>AND w.time_value &gt;= #{c.from} AND w.time_value &lt;= #{c.until}</otherwise>
+        </choose>
+        AND o.class_id IN
+        <foreach collection="c.classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+        AND NOT EXISTS (SELECT 1 FROM cm_object_value e
+                        JOIN cm_class_field f ON f.id = e.field_id AND f.code = 'enabled'
+                        WHERE e.object_id = o.id AND e.text_value = 'N')
+    </sql>
+
+    <select id="findWatched" resultType="io.github.commanea.cmdbserver.dashboard.DashboardMapper$WatchRow">
+        SELECT o.id, o.class_id, o.name, w.time_value, w.number_value,
+               <choose>
+                   <when test="c.limitFieldId != null">l.number_value AS limit_value</when>
+                   <otherwise>w.number_value AS limit_value</otherwise>
+               </choose>
+        <include refid="watched"/>
+        ORDER BY <choose>
+            <when test="c.limitFieldId != null">w.number_value - l.number_value</when>
+            <otherwise>w.time_value</otherwise>
+        </choose>, o.name, o.id
+        OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countWatched" resultType="long">
+        SELECT COUNT(*)
+        <include refid="watched"/>
+    </select>
+
+    <!-- 사용 중인 사용자만 받는다. -->
+    <select id="findRecipients" resultType="io.github.commanea.cmdbserver.dashboard.DashboardMapper$Recipient">
+        SELECT DISTINCT m.object_id AS user_id, m.text_value AS email
+        FROM cm_class c
+        JOIN cm_class_field mf ON mf.class_id = c.id AND mf.code = 'email'
+        JOIN cm_object_value m ON m.field_id = mf.id AND m.text_value IS NOT NULL
+        JOIN cm_class_field ef ON ef.class_id = c.id AND ef.code = 'enabled'
+        JOIN cm_object_value e ON e.object_id = m.object_id AND e.field_id = ef.id AND e.text_value = 'Y'
+        JOIN cm_class_field rf ON rf.class_id = c.id AND rf.code = 'roles'
+        JOIN cm_object_value r ON r.object_id = m.object_id AND r.field_id = rf.id
+        WHERE c.code = 'User' AND r.ref_object_id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+    </select>
+
+    <select id="findSent" resultType="string">
+        SELECT object_id FROM sys_alert_sent WHERE widget_id = #{widgetId}
+    </select>
+
+    <insert id="insertSent">
+        INSERT INTO sys_alert_sent (widget_id, object_id, sent_at) VALUES (#{widgetId}, #{objectId}, #{now})
+    </insert>
+
+    <delete id="deleteSent">
+        DELETE FROM sys_alert_sent WHERE widget_id = #{widgetId} AND object_id = #{objectId}
+    </delete>
 </mapper>

@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClassService {
 
     private static final String TARGET = "Class";
+    private static final String USER = "User";
 
     private final ClassMapper classMapper;
     private final AttributeMapper attributeMapper;
@@ -58,7 +59,7 @@ public class ClassService {
     @Transactional(readOnly = true)
     public List<ClassResponse> list() {
         ClassCatalog catalog = catalogLoader.load();
-        return catalog.all().stream().filter(this::visible).map(c -> toResponse(catalog, c)).toList();
+        return catalog.all().stream().filter(this::visible).map(c -> toResponse(catalog, c, false)).toList();
     }
 
     /**
@@ -163,6 +164,8 @@ public class ClassService {
         if (classMapper.countReferencingAttributes(ciClass.id()) > 0) {
             throw ApiException.conflict("이 클래스를 참조하는 속성이 있어 삭제할 수 없습니다.");
         }
+        catalog.fields(ciClass).stream().filter(field -> field.classId().equals(ciClass.id()))
+                .forEach(field -> grantMapper.deleteByResource(Resources.ofField(field.id())));
         classMapper.deleteFieldsOf(ciClass.id());
         if (classMapper.delete(ciClass.id(), version) == 0) {
             throw new ApiException(ErrorCode.VERSION_CONFLICT);
@@ -181,9 +184,17 @@ public class ClassService {
         return toResponse(catalog, catalog.require(code));
     }
 
-    private static ClassResponse toResponse(ClassCatalog catalog, CiClass ciClass) {
+    /** 볼 수 없는 항목은 이름도 알리지 않는다. 클래스를 관리하는 사람은 하나씩 조회할 때 모두 본다. */
+    private ClassResponse toResponse(ClassCatalog catalog, CiClass ciClass) {
+        return toResponse(catalog, ciClass,
+                currentUserProvider.require().permissions().allows(Resources.SCHEMA, Action.READ));
+    }
+
+    private ClassResponse toResponse(ClassCatalog catalog, CiClass ciClass, boolean manager) {
         CiClass parent = catalog.byId(ciClass.parentId());
-        return new ClassResponse(ciClass, parent == null ? null : parent.code(), catalog.fields(ciClass));
+        return new ClassResponse(ciClass, parent == null ? null : parent.code(),
+                catalog.fields(ciClass).stream().filter(field -> manager || accessGuard.can(field, Action.READ))
+                        .toList());
     }
 
     private static CiClass parent(ClassCatalog catalog, String parentCode) {
@@ -200,7 +211,8 @@ public class ClassService {
 
     private static CiClass toClass(String id, ClassRequest request, String parentId, boolean system) {
         return new CiClass(id, request.code(), request.name().strip(), request.description(), request.icon(),
-                parentId, request.abstractClass(), system, request.sortOrder(), request.version(), null);
+                parentId, request.abstractClass(), system, request.sortOrder(),
+                request.readAudited(), request.version(), null);
     }
 
     private void saveFields(ClassCatalog catalog, CiClass owner, List<ClassField> currentFields,
@@ -229,11 +241,14 @@ public class ClassService {
                 .orElseThrow(() -> ApiException.invalid(path(index), "속성을 선택해 주세요."));
         ClassField field = new ClassField(current == null ? Ids.next() : current.id(), owner.id(), owner.code(),
                 request.code(), request.name().strip(), request.title(), request.required(), request.unique(),
-                request.multiple(), request.searchable(), request.listed(), current == null ? system : current.system(),
-                index, attribute.id(), attribute.name(), attribute.dataType(), attribute.refClassCode(),
-                attribute.codeGroup(), attribute.maxLength(), attribute.minValue(), attribute.maxValue(),
-                attribute.pattern());
+                request.multiple(), request.searchable(), request.listed(), request.restricted(),
+                current == null ? system : current.system(), index, attribute.id(), attribute.name(),
+                attribute.dataType(), attribute.refClassCode(), attribute.codeGroup(), attribute.maxLength(),
+                attribute.minValue(), attribute.maxValue(), attribute.pattern());
         checkRules(field, path(index));
+        if (field.restricted() && owner.system() && !owner.code().equals(USER)) {
+            throw ApiException.invalid(path(index), "시스템 클래스에서는 사용자의 항목만 제한할 수 있습니다.");
+        }
         if (current != null) {
             checkChange(current, field, path(index));
         }
@@ -250,9 +265,16 @@ public class ClassService {
         if (field.searchable() && !field.dataType().supportsSearch()) {
             throw ApiException.invalid(path, "검색은 짧은 글과 서식 있는 글 속성에만 쓸 수 있습니다.");
         }
+        if (field.restricted() && (field.title() || field.required())) {
+            throw ApiException.invalid(path, "대표 항목과 필수 항목은 제한할 수 없습니다. 권한이 없는 사람이 등록하지 못하게 됩니다.");
+        }
     }
 
     private void checkChange(ClassField current, ClassField changed, String path) {
+        // 클래스를 고칠 권한만으로 제한한 값을 볼 수 있으면 안 된다.
+        if (!changed.restricted() && !accessGuard.can(current, Action.READ)) {
+            throw ApiException.invalid(path, "볼 권한이 없는 항목의 제한은 풀 수 없습니다.");
+        }
         requireSame(path, current.attributeId(), changed.attributeId());
         requireSame(path, current.code(), changed.code());
         if (current.system() && (current.title() != changed.title() || current.unique() != changed.unique()
@@ -303,6 +325,7 @@ public class ClassService {
         }
         uniqueValueIndex.clear(field.id());
         classMapper.deleteField(field.id());
+        grantMapper.deleteByResource(Resources.ofField(field.id()));
     }
 
     private void saveField(ClassField field, List<ClassField> currentFields, String path) {
@@ -311,6 +334,9 @@ public class ClassService {
             return;
         }
         classMapper.updateField(field);
+        if (!field.restricted()) {
+            grantMapper.deleteByResource(Resources.ofField(field.id()));
+        }
         boolean wasUnique = currentFields.stream()
                 .anyMatch(current -> current.id().equals(field.id()) && current.unique());
         if (wasUnique && !field.unique()) {

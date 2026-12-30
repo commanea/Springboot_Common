@@ -5,6 +5,7 @@ import io.github.commanea.cmdbserver.access.Action;
 import io.github.commanea.cmdbserver.graph.GraphMapper.Link;
 import io.github.commanea.cmdbserver.graph.GraphView.Edge;
 import io.github.commanea.cmdbserver.graph.GraphView.Node;
+import io.github.commanea.cmdbserver.object.FieldGuard;
 import io.github.commanea.cmdbserver.object.ObjectService;
 import io.github.commanea.cmdbserver.object.ObjectView;
 import io.github.commanea.cmdbserver.schema.CiClass;
@@ -33,13 +34,15 @@ public class GraphService {
     private final ObjectService objectService;
     private final ClassCatalogLoader catalogLoader;
     private final AccessGuard accessGuard;
+    private final FieldGuard fieldGuard;
 
     GraphService(GraphMapper graphMapper, ObjectService objectService, ClassCatalogLoader catalogLoader,
-            AccessGuard accessGuard) {
+            AccessGuard accessGuard, FieldGuard fieldGuard) {
         this.graphMapper = graphMapper;
         this.objectService = objectService;
         this.catalogLoader = catalogLoader;
         this.accessGuard = accessGuard;
+        this.fieldGuard = fieldGuard;
     }
 
     /**
@@ -56,6 +59,7 @@ public class GraphService {
         List<String> classIds = catalog.all().stream()
                 .filter(ciClass -> !ciClass.code().equals(CODE) && accessGuard.can(ciClass, Action.READ))
                 .map(CiClass::id).toList();
+        Set<String> hiddenFieldIds = fieldGuard.hiddenFieldIds();
         Map<String, Node> nodes = new LinkedHashMap<>();
         nodes.put(id, node(catalog.require(root.classCode()), id, root.name(), 0));
         Set<Edge> edges = new LinkedHashSet<>();
@@ -65,7 +69,7 @@ public class GraphService {
         for (int step = 1; step <= limit && !frontier.isEmpty() && !classIds.isEmpty(); step++) {
             List<String> next = new ArrayList<>();
             for (boolean outgoing : new boolean[] {true, false}) {
-                List<Link> links = graphMapper.findLinks(frontier, classIds, outgoing, MAX_LINKS + 1);
+                List<Link> links = graphMapper.findLinks(frontier, classIds, hiddenFieldIds, outgoing, MAX_LINKS + 1);
                 truncated |= links.size() > MAX_LINKS;
                 for (Link link : links.subList(0, Math.min(links.size(), MAX_LINKS))) {
                     Node other = outgoing ? node(catalog.byId(link.toClassId()), link.toId(), link.toName(), step)
