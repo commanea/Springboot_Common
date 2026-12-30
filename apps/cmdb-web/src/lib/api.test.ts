@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ApiError, api, setSessionEndHandler } from './api'
+import { ApiError, api, refreshSession, setSessionEndHandler } from './api'
 
 const fetchMock = vi.fn<typeof fetch>()
 const reply = (status: number, body?: unknown) =>
@@ -24,6 +24,16 @@ test('토큰이 만료되면 한 번만 다시 받아 모든 요청을 재시도
   expect(paths().filter((path) => path === '/auth/refresh')).toHaveLength(1)
 })
 
+test('토큰을 다시 받는 동안 시작한 요청은 새 토큰을 기다린다', async () => {
+  fetchMock.mockImplementation(async (path) =>
+    String(path).endsWith('/auth/refresh') ? reply(200, { accessToken: 'new' }) : reply(200, 'ok'),
+  )
+  const refresh = refreshSession()
+  await api.get('/a')
+  await refresh
+  expect(tokenOf(1)).toBe('Bearer new')
+})
+
 test('다시 받지 못하면 세션이 끝났다고 알린다', async () => {
   const ended = vi.fn()
   setSessionEndHandler(ended)
@@ -36,9 +46,9 @@ test('항목별 오류를 코드로 찾을 수 있게 바꾼다', async () => {
   fetchMock.mockResolvedValueOnce(
     reply(400, { code: 'VALIDATION_FAILED', detail: '확인', errors: [{ field: 'name', message: '필수' }] }),
   )
-  const error = await api.post('/a', {}).catch((e) => e)
+  const error = await api.post('/a', {}).catch((e: ApiError) => e)
   expect(error).toBeInstanceOf(ApiError)
-  expect(error.fieldErrors).toEqual({ name: '필수' })
+  expect((error as ApiError).fieldErrors).toEqual({ name: '필수' })
   expect(tokenOf(0)).toBe('Bearer old')
 })
 

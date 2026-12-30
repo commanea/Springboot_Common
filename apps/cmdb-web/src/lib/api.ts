@@ -87,11 +87,13 @@ export function refreshSession(): Promise<boolean> {
 }
 
 async function request(path: string, options: RequestOptions): Promise<Response> {
+  // 토큰을 다시 받는 중이면 토큰 없이 보내지 않도록 기다린다. 실패는 아래의 요청이 알린다.
+  if (refreshing) await refreshing.catch(() => false)
   const usedToken = accessToken
   let response = await send(path, options)
   if (response.status === 401 && usedToken) {
     // 다른 요청이 이미 새 토큰을 받았으면 그것을 쓴다.
-    if (accessToken !== usedToken || (await refreshSession())) {
+    if ((accessToken && accessToken !== usedToken) || (await refreshSession())) {
       response = await send(path, options)
     }
     if (response.status === 401) {
