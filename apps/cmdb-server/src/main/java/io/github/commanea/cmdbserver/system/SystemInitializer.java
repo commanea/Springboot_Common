@@ -1,0 +1,191 @@
+package io.github.commanea.cmdbserver.system;
+
+import io.github.commanea.cmdbserver.access.Action;
+import io.github.commanea.cmdbserver.access.AdministratorGuard;
+import io.github.commanea.cmdbserver.access.CurrentUser;
+import io.github.commanea.cmdbserver.access.Grant;
+import io.github.commanea.cmdbserver.access.GrantMapper;
+import io.github.commanea.cmdbserver.access.PermissionSet;
+import io.github.commanea.cmdbserver.access.Resources;
+import io.github.commanea.cmdbserver.auth.PasswordService;
+import io.github.commanea.cmdbserver.auth.SecurityProperties;
+import io.github.commanea.cmdbserver.object.ObjectService;
+import io.github.commanea.cmdbserver.object.ObjectView;
+import io.github.commanea.cmdbserver.schema.AttributeRequest;
+import io.github.commanea.cmdbserver.schema.AttributeService;
+import io.github.commanea.cmdbserver.schema.ClassCatalogLoader;
+import io.github.commanea.cmdbserver.schema.ClassRequest;
+import io.github.commanea.cmdbserver.schema.ClassRequest.FieldRequest;
+import io.github.commanea.cmdbserver.schema.ClassService;
+import io.github.commanea.cmdbserver.schema.DataType;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 빈 DB에 시스템 클래스, 기본 메뉴와 코드, 첫 관리자를 만든다. 이미 있으면 아무것도 하지 않는다. */
+@Component
+class SystemInitializer implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(SystemInitializer.class);
+    private static final String ADMIN = "admin";
+    private static final String CODE_GROUP = "POSITION";
+
+    private final AttributeService attributeService;
+    private final ClassService classService;
+    private final ClassCatalogLoader catalogLoader;
+    private final ObjectService objectService;
+    private final GrantMapper grantMapper;
+    private final AdministratorGuard administratorGuard;
+    private final PasswordService passwordService;
+    private final SecurityProperties securityProperties;
+    private final TransactionTemplate transactionTemplate;
+    private final JsonMapper jsonMapper;
+
+    SystemInitializer(AttributeService attributeService, ClassService classService, ClassCatalogLoader catalogLoader,
+            ObjectService objectService, GrantMapper grantMapper, AdministratorGuard administratorGuard,
+            PasswordService passwordService, SecurityProperties securityProperties,
+            TransactionTemplate transactionTemplate, JsonMapper jsonMapper) {
+        this.attributeService = attributeService;
+        this.classService = classService;
+        this.catalogLoader = catalogLoader;
+        this.objectService = objectService;
+        this.grantMapper = grantMapper;
+        this.administratorGuard = administratorGuard;
+        this.passwordService = passwordService;
+        this.securityProperties = securityProperties;
+        this.transactionTemplate = transactionTemplate;
+        this.jsonMapper = jsonMapper;
+    }
+
+    /** 서비스의 권한 검사를 그대로 거치도록 모든 권한을 가진 시스템 사용자로 실행한다. */
+    @Override
+    public void run(ApplicationArguments arguments) {
+        CurrentUser system = new CurrentUser(null, "system", "시스템", null, false,
+                new PermissionSet(Set.of(new Grant(Resources.ALL, Action.READ))));
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(system, null, List.of()));
+        SecurityContextHolder.setContext(context);
+        try {
+            transactionTemplate.executeWithoutResult(status -> initialize());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void initialize() {
+        administratorGuard.lock();
+        if (catalogLoader.load().find("User").isPresent()) {
+            return;
+        }
+        createSchema();
+        createMenus();
+        createCodes();
+        createAdministrator();
+    }
+
+    private void createSchema() {
+        Map<String, String> ids = new HashMap<>();
+        SystemClasses.BASIC_ATTRIBUTES.forEach(attribute -> addAttribute(ids, attribute));
+        classService.create(SystemClasses.role(ids), true);
+        createTree(ids, SystemClasses.department(ids), "상위 부서");
+        createTree(ids, SystemClasses.menu(ids), "상위 메뉴");
+        classService.create(SystemClasses.codeGroup(ids), true);
+        addAttribute(ids, SystemClasses.reference("CodeGroup", "코드 그룹"));
+        classService.create(SystemClasses.code(ids), true);
+        addAttribute(ids, SystemClasses.reference("Role", "역할"));
+        addAttribute(ids, new AttributeRequest("codePosition", "직위", null, DataType.CODE, null, CODE_GROUP, null, null,
+                null, null, 0));
+        classService.create(SystemClasses.user(ids), true);
+        addAttribute(ids, SystemClasses.reference("User", "사용자"));
+    }
+
+    private void addAttribute(Map<String, String> ids, AttributeRequest attribute) {
+        ids.put(attribute.code(), attributeService.create(attribute, true).id());
+    }
+
+    /** 자신을 가리키는 항목은 클래스가 있어야 만들 수 있으므로, 클래스를 만든 뒤에 더한다. */
+    private void createTree(Map<String, String> ids, ClassRequest request, String parentName) {
+        List<FieldRequest> fields = classService.create(request, true).fields().stream()
+                .map(field -> new FieldRequest(field.id(), field.code(), field.name(),
+                        field.attributeId(), field.title(), field.required(), field.unique(), field.multiple(),
+                        field.searchable(), field.listed()))
+                .collect(Collectors.toCollection(ArrayList::new));
+        AttributeRequest reference = SystemClasses.reference(request.code(), request.name());
+        addAttribute(ids, reference);
+        fields.add(1, SystemClasses.parent(ids, parentName, reference.code()));
+        classService.update(request.code(), new ClassRequest(request.code(), request.name(), request.description(),
+                request.icon(), null, false, request.sortOrder(), fields, 0));
+    }
+
+    private void createMenus() {
+        String system = menu("시스템 관리", null, "settings", null, 90, null);
+        menu("사용자", "/objects/User", "user", "class:User", 10, system);
+        menu("역할과 권한", "/objects/Role", "shield", "security", 20, system);
+        menu("부서", "/objects/Department", "network", "class:Department", 30, system);
+        menu("코드 그룹", "/objects/CodeGroup", "folder", "class:CodeGroup", 40, system);
+        menu("코드", "/objects/Code", "tag", "class:Code", 50, system);
+        menu("메뉴", "/objects/Menu", "menu", "class:Menu", 60, system);
+        String schema = menu("데이터 모델", null, "database", null, 80, null);
+        menu("클래스", "/classes", "boxes", "schema", 10, schema);
+        menu("속성", "/attributes", "sliders", "schema", 20, schema);
+    }
+
+    private String menu(String name, String path, String icon, String resource, int order, String parentId) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("name", name);
+        values.put("path", path);
+        values.put("icon", icon);
+        values.put("resource", resource);
+        values.put("sortOrder", order);
+        values.put("enabled", true);
+        values.put("parent", parentId);
+        return create("Menu", values).id();
+    }
+
+    private void createCodes() {
+        String group = create("CodeGroup", Map.of("name", "직위", "groupCode", CODE_GROUP)).id();
+        List<String> positions = List.of("사원", "대리", "과장", "차장", "부장", "임원");
+        for (int i = 0; i < positions.size(); i++) {
+            create("Code", Map.of("name", positions.get(i), "codeGroup", group, "codeValue", "P" + (i + 1),
+                    "sortOrder", (i + 1) * 10, "enabled", true));
+        }
+    }
+
+    private void createAdministrator() {
+        String role = create("Role", Map.of("name", "ADMIN", "description", "모든 기능을 쓸 수 있는 관리자")).id();
+        for (Action action : Action.values()) {
+            grantMapper.insert(role, new Grant(Resources.ALL, action));
+        }
+        String user = create("User", Map.of("name", "관리자", "loginId", ADMIN, "roles", List.of(role),
+                "enabled", true)).id();
+        String configured = securityProperties.initialAdminPassword();
+        if (configured != null && !configured.isBlank()) {
+            passwordService.issue(user, configured);
+            log.info("관리자 계정 {}을 CMDB_ADMIN_PASSWORD의 비밀번호로 만들었습니다.", ADMIN);
+        } else {
+            log.warn("관리자 계정을 만들었습니다. 로그인 ID: {}, 임시 비밀번호: {} (첫 로그인 때 바꿔야 합니다)",
+                    ADMIN, passwordService.issueTemporary(user));
+        }
+    }
+
+    private ObjectView create(String classCode, Map<String, Object> values) {
+        Map<String, JsonNode> nodes = new LinkedHashMap<>();
+        values.forEach((code, value) -> nodes.put(code, jsonMapper.valueToTree(value)));
+        return objectService.create(classCode, nodes);
+    }
+}

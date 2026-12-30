@@ -1,0 +1,42 @@
+package io.github.commanea.cmdbserver.object.value;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/**
+ * DB에 저장할 값 하나. 자료형에 맞는 열 하나에만 값이 있다.
+ *
+ * @param textValue   짧은 글과 예/아니오
+ * @param longValue   긴 글
+ * @param numberValue 숫자
+ * @param timeValue   날짜와 일시
+ * @param refObjectId 가리키는 객체의 ID
+ * @param fileId      파일 ID
+ */
+public record StoredValue(String textValue, String longValue, BigDecimal numberValue, Instant timeValue,
+        String refObjectId, String fileId) {
+
+    static StoredValue ofText(String value) {
+        return new StoredValue(value, null, null, null, null, null);
+    }
+
+    static StoredValue ofLongText(String value) {
+        return new StoredValue(null, value, null, null, null, null);
+    }
+
+    static StoredValue ofNumber(BigDecimal value) {
+        return new StoredValue(null, null, value, null, null, null);
+    }
+
+    static StoredValue ofTime(Instant value) {
+        return new StoredValue(null, null, null, value, null, null);
+    }
+
+    static StoredValue ofReference(String objectId) {
+        return new StoredValue(null, null, null, null, objectId, null);
+    }
+
+    static StoredValue ofFile(String fileId) {
+        return new StoredValue(null, null, null, null, null, fileId);
+    }
+}

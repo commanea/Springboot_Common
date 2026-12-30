@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.audit.AuditMapper">
+
+    <insert id="insert">
+        INSERT INTO sys_audit_log (id, occurred_at, event_type, success_yn, actor_id, actor_name, client_ip,
+                                   target_type, target_id, detail)
+        VALUES (#{id}, #{occurredAt}, #{eventType}, #{success}, #{actorId}, #{actorName}, #{clientIp},
+                #{targetType}, #{targetId}, #{detail})
+    </insert>
+</mapper>

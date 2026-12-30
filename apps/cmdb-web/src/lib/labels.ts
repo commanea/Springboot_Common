@@ -1,0 +1,48 @@
+import type { Action, ClassField, DataType } from './types'
+
+/** 자료형의 이름. */
+export const DATA_TYPE_LABELS: Record<DataType, string> = {
+  TEXT: '짧은 글',
+  LONG_TEXT: '긴 글',
+  NUMBER: '숫자',
+  BOOLEAN: '예/아니오',
+  DATE: '날짜',
+  DATETIME: '일시',
+  FILE: '파일',
+  CODE: '공통 코드',
+  CLASS: '클래스',
+}
+
+/** 동작의 이름. */
+export const ACTION_LABELS: Record<Action, string> = {
+  READ: '조회',
+  CREATE: '등록',
+  UPDATE: '수정',
+  DELETE: '삭제',
+}
+
+const dateTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
+const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 5 })
+
+/** 일시를 읽기 쉽게 바꾼다. */
+export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
+
+/** 숫자에 자릿수 쉼표를 넣는다. */
+export const formatNumber = (value: number) => number.format(value)
+
+/** 파일 크기를 읽기 쉽게 바꾼다. */
+export function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes}B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)}MB`
+}
+
+/** 입력할 때 알아야 할 제약을 짧은 글로 만든다. */
+export function describeConstraints(field: ClassField) {
+  const parts: string[] = []
+  if (field.minValue !== null) parts.push(`${formatNumber(field.minValue)} 이상`)
+  if (field.maxValue !== null) parts.push(`${formatNumber(field.maxValue)} 이하`)
+  if (field.maxLength !== null && field.maxLength < 100) parts.push(`${field.maxLength}자까지`)
+  if (field.unique) parts.push('중복 금지')
+  return parts.join(', ')
+}

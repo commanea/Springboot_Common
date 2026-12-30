@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.object.CiObjectMapper">
+
+    <sql id="select">
+        SELECT o.id, o.class_id, o.name, o.version, o.created_at, cu.name AS created_by_name,
+               o.updated_at, uu.name AS updated_by_name
+        FROM cm_object o
+        LEFT JOIN cm_object cu ON cu.id = o.created_by
+        LEFT JOIN cm_object uu ON uu.id = o.updated_by
+    </sql>
+
+    <sql id="condition">
+        WHERE o.class_id IN
+        <foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+        <if test="keyword != null">
+            AND (LOWER(o.name) LIKE #{keyword} ESCAPE '!'
+            <if test="keywordFields.size() > 0">
+                OR EXISTS (
+                    SELECT 1 FROM cm_object_value k
+                    WHERE k.object_id = o.id AND LOWER(k.text_value) LIKE #{keyword} ESCAPE '!' AND k.field_id IN
+                    <foreach collection="keywordFields" item="fieldId" open="(" separator="," close=")">#{fieldId}</foreach>
+                )
+            </if>
+            )
+        </if>
+        <foreach collection="conditions" item="c">
+            AND EXISTS (
+                SELECT 1 FROM cm_object_value v
+                WHERE v.object_id = o.id AND v.field_id = #{c.fieldId} AND
+                <choose>
+                    <when test="c.operator.name() == 'CONTAINS'">
+                        LOWER(<include refid="filterColumn"/>) LIKE #{c.operand} ESCAPE '!'
+                    </when>
+                    <when test="c.operator.name() == 'GTE'"><include refid="filterColumn"/> &gt;= #{c.operand}</when>
+                    <when test="c.operator.name() == 'LTE'"><include refid="filterColumn"/> &lt;= #{c.operand}</when>
+                    <otherwise><include refid="filterColumn"/> = #{c.operand}</otherwise>
+                </choose>
+            )
+        </foreach>
+    </sql>
+
+    <sql id="filterColumn">
+        <choose>
+            <when test="c.column.name() == 'NUMBER'">v.number_value</when>
+            <when test="c.column.name() == 'TIME'">v.time_value</when>
+            <when test="c.column.name() == 'REFERENCE'">v.ref_object_id</when>
+            <when test="c.column.name() == 'LONG'">v.long_value</when>
+            <otherwise>v.text_value</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="sortColumn">
+        <choose>
+            <when test="sort.key.name() == 'NAME'">o.name</when>
+            <when test="sort.key.name() == 'CREATED_AT'">o.created_at</when>
+            <when test="sort.key.name() == 'UPDATED_AT'">o.updated_at</when>
+            <when test="sort.column.name() == 'NUMBER'">s.number_value</when>
+            <when test="sort.column.name() == 'TIME'">s.time_value</when>
+            <when test="sort.column.name() == 'REFERENCE'">sr.name</when>
+            <otherwise>s.text_value</otherwise>
+        </choose>
+    </sql>
+
+    <!-- NULL의 순서가 DB마다 달라 값이 없는 객체를 항상 뒤로 보낸다. -->
+    <select id="search" resultType="io.github.commanea.cmdbserver.object.ObjectRow">
+        <include refid="select"/>
+        <if test="sort.fieldId != null">
+            LEFT JOIN cm_object_value s ON s.object_id = o.id AND s.field_id = #{sort.fieldId} AND s.seq = 0
+            LEFT JOIN cm_object sr ON sr.id = s.ref_object_id
+        </if>
+        <include refid="condition"/>
+        ORDER BY CASE WHEN <include refid="sortColumn"/> IS NULL THEN 1 ELSE 0 END, <include refid="sortColumn"/>
+        <if test="sort.descending">DESC</if>, o.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM cm_object o
+        <include refid="condition"/>
+    </select>
+
+    <select id="findById" resultType="io.github.commanea.cmdbserver.object.ObjectRow">
+        <include refid="select"/>
+        WHERE o.id = #{id}
+    </select>
+
+    <sql id="selectValue">
+        SELECT v.object_id, v.field_id, v.seq, v.text_value, v.long_value, v.number_value, v.time_value,
+               v.ref_object_id, r.name AS ref_name, c.code AS ref_class_code,
+               v.file_id, f.original_name AS file_name, f.content_type AS file_type, f.byte_size AS file_size
+        FROM cm_object_value v
+        LEFT JOIN cm_object r ON r.id = v.ref_object_id
+        LEFT JOIN cm_class c ON c.id = r.class_id
+        LEFT JOIN cm_file f ON f.id = v.file_id
+    </sql>
+
+    <select id="findValues" resultType="io.github.commanea.cmdbserver.object.value.ValueRow">
+        <include refid="selectValue"/>
+        WHERE v.object_id IN
+        <foreach collection="objectIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY v.object_id, v.field_id, v.seq
+    </select>
+
+    <select id="findValuesOfField" resultType="io.github.commanea.cmdbserver.object.value.ValueRow">
+        <include refid="selectValue"/>
+        WHERE v.field_id = #{fieldId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO cm_object (id, class_id, name, version, created_at, created_by, updated_at, updated_by)
+        VALUES (#{id}, #{classId}, #{name}, 0, #{now}, #{actor}, #{now}, #{actor})
+    </insert>
+
+    <update id="update">
+        UPDATE cm_object
+        SET name = #{name}, version = version + 1, updated_at = #{now}, updated_by = #{actor}
+        WHERE id = #{id} AND version = #{version}
+    </update>
+
+    <update id="rename">
+        UPDATE cm_object SET name = #{name} WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM cm_object WHERE id = #{id} AND version = #{version}
+    </delete>
+
+    <insert id="insertValue">
+        INSERT INTO cm_object_value (object_id, field_id, seq, text_value, long_value, number_value, time_value,
+                                     ref_object_id, file_id)
+        VALUES (#{objectId}, #{fieldId}, #{seq}, #{value.textValue}, #{value.longValue}, #{value.numberValue},
+                #{value.timeValue}, #{value.refObjectId}, #{value.fileId})
+    </insert>
+
+    <delete id="deleteValues">
+        DELETE FROM cm_object_value WHERE object_id = #{objectId} AND field_id = #{fieldId}
+    </delete>
+
+    <delete id="deleteAllValues">
+        DELETE FROM cm_object_value WHERE object_id = #{objectId}
+    </delete>
+
+    <select id="findUniqueOwner" resultType="string">
+        SELECT object_id FROM cm_unique_value WHERE field_id = #{fieldId} AND value_hash = #{hash}
+    </select>
+
+    <insert id="insertUnique">
+        INSERT INTO cm_unique_value (field_id, value_hash, object_id) VALUES (#{fieldId}, #{hash}, #{objectId})
+    </insert>
+
+    <delete id="deleteUnique">
+        DELETE FROM cm_unique_value WHERE object_id = #{objectId} AND field_id = #{fieldId}
+    </delete>
+
+    <delete id="deleteAllUnique">
+        DELETE FROM cm_unique_value WHERE object_id = #{objectId}
+    </delete>
+
+    <delete id="deleteUniqueOfField">
+        DELETE FROM cm_unique_value WHERE field_id = #{fieldId}
+    </delete>
+
+    <sql id="referenceCondition">
+        FROM cm_object_value v
+        JOIN cm_object o ON o.id = v.object_id
+        JOIN cm_class c ON c.id = o.class_id
+        JOIN cm_class_field f ON f.id = v.field_id
+        WHERE v.ref_object_id = #{objectId} AND o.class_id IN
+        <foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+    </sql>
+
+    <select id="findReferences" resultType="io.github.commanea.cmdbserver.object.ObjectReference">
+        SELECT o.id, o.name, c.code AS class_code, c.name AS class_name, f.name AS field_name
+        <include refid="referenceCondition"/>
+        ORDER BY c.name, o.name, o.id, f.id
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countReferences" resultType="long">
+        SELECT COUNT(*)
+        <include refid="referenceCondition"/>
+    </select>
+
+    <select id="countOtherReferences" resultType="int">
+        SELECT COUNT(*) FROM cm_object_value WHERE ref_object_id = #{objectId} AND object_id &lt;&gt; #{objectId}
+    </select>
+
+    <select id="findReferenceIds" resultType="string">
+        SELECT v.ref_object_id
+        FROM cm_object_value v
+        JOIN cm_class_field f ON f.id = v.field_id
+        WHERE v.object_id = #{objectId} AND f.code = #{fieldCode} AND v.ref_object_id IS NOT NULL
+    </select>
+
+    <insert id="insertHistory">
+        INSERT INTO cm_object_history (id, object_id, class_code, object_name, action_type, object_version, snapshot,
+                                       changed_at, changed_by, changed_by_name)
+        VALUES (#{id}, #{objectId}, #{classCode}, #{objectName}, #{actionType}, #{objectVersion}, #{snapshot},
+                #{changedAt}, #{changedBy}, #{changedByName})
+    </insert>
+
+    <select id="findHistory" resultType="io.github.commanea.cmdbserver.object.HistoryRow">
+        SELECT id, object_id, class_code, object_name, action_type, object_version, snapshot, changed_at,
+               changed_by, changed_by_name
+        FROM cm_object_history
+        WHERE object_id = #{objectId}
+        ORDER BY changed_at DESC, id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countHistory" resultType="long">
+        SELECT COUNT(*) FROM cm_object_history WHERE object_id = #{objectId}
+    </select>
+</mapper>

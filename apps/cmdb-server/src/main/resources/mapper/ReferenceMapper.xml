@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.object.value.ReferenceMapper">
+
+    <select id="findClassId" resultType="string">
+        SELECT class_id FROM cm_object WHERE id = #{objectId}
+    </select>
+
+    <select id="countActiveCode" resultType="int">
+        SELECT COUNT(*)
+        FROM cm_object o
+        JOIN cm_class c ON c.id = o.class_id AND c.code = 'Code'
+        JOIN cm_class_field gf ON gf.class_id = c.id AND gf.code = 'codeGroup'
+        JOIN cm_object_value gv ON gv.object_id = o.id AND gv.field_id = gf.id
+        JOIN cm_class gc ON gc.code = 'CodeGroup'
+        JOIN cm_class_field nf ON nf.class_id = gc.id AND nf.code = 'groupCode'
+        JOIN cm_object_value nv ON nv.object_id = gv.ref_object_id AND nv.field_id = nf.id
+        JOIN cm_class_field ef ON ef.class_id = c.id AND ef.code = 'enabled'
+        JOIN cm_object_value ev ON ev.object_id = o.id AND ev.field_id = ef.id
+        WHERE o.id = #{objectId} AND nv.text_value = #{groupCode} AND ev.text_value = 'Y'
+    </select>
+</mapper>

@@ -1,0 +1,10 @@
+# 테스트 설정. CMDB_DB_URL을 주면 그 DB에서 실행한다.
+spring:
+  datasource:
+    url: ${CMDB_DB_URL:jdbc:h2:mem:cmdb-test;DB_CLOSE_DELAY=-1}
+cmdb:
+  security:
+    jwt-secret: test-only-secret-test-only-secret-0123
+    initial-admin-password: Initial-Test-1
+  file:
+    directory: ./target/test-files
