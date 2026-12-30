@@ -4,7 +4,7 @@
 
     <select id="findAll" resultType="io.github.commanea.cmdbserver.schema.CiClass">
         SELECT id, code, name, description, icon, parent_id, abstract_yn AS abstract_class,
-               system_yn AS "system", sort_order, version, updated_at
+               system_yn AS "system", sort_order, read_audited_yn AS read_audited, version, updated_at
         FROM cm_class
         ORDER BY system_yn, sort_order, name, id
     </select>
@@ -24,16 +24,16 @@
     <insert id="insert">
         <bind name="now" value="@java.time.Instant@now()"/>
         INSERT INTO cm_class (id, code, name, description, icon, parent_id, abstract_yn, system_yn, sort_order,
-                              version, created_at, created_by, updated_at, updated_by)
+                              read_audited_yn, version, created_at, created_by, updated_at, updated_by)
         VALUES (#{c.id}, #{c.code}, #{c.name}, #{c.description}, #{c.icon}, #{c.parentId}, #{c.abstractClass},
-                #{c.system}, #{c.sortOrder}, 0, #{now}, #{actor}, #{now}, #{actor})
+                #{c.system}, #{c.sortOrder}, #{c.readAudited}, 0, #{now}, #{actor}, #{now}, #{actor})
     </insert>
 
     <update id="update">
         <bind name="now" value="@java.time.Instant@now()"/>
         UPDATE cm_class
         SET name = #{c.name}, description = #{c.description}, icon = #{c.icon}, abstract_yn = #{c.abstractClass},
-            sort_order = #{c.sortOrder}, version = version + 1, updated_at = #{now}, updated_by = #{actor}
+            sort_order = #{c.sortOrder}, read_audited_yn = #{c.readAudited}, version = version + 1, updated_at = #{now}, updated_by = #{actor}
         WHERE id = #{c.id} AND version = #{c.version}
     </update>
 

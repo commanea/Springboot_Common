@@ -15,6 +15,7 @@ import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Set;
@@ -150,13 +151,27 @@ public class FileService {
      */
     @Transactional
     public void detachExcept(String objectId, Set<String> keep) {
-        fileMapper.detachExcept(objectId, keep);
+        fileMapper.detachExcept(objectId, keep, clock.instant());
+    }
+
+    /**
+     * 객체에서 떨어졌지만 아직 남아 있는 파일인지 확인한다.
+     *
+     * @param id       파일 ID
+     * @param objectId 붙어 있던 객체의 ID
+     * @return 그 객체에 다시 붙일 수 있으면 {@code true}
+     */
+    @Transactional(readOnly = true)
+    public boolean isDetachedFrom(String id, String objectId) {
+        return fileMapper.countDetachedFrom(id, objectId) == 1;
     }
 
     /** 오랫동안 객체에 붙지 않은 파일을 지운다. */
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT5M")
     public void deleteOrphans() {
-        for (StoredFile file : fileMapper.findOrphans(clock.instant().minus(properties.orphanTtl()), CLEANUP_SIZE)) {
+        Instant now = clock.instant();
+        for (StoredFile file : fileMapper.findOrphans(now.minus(properties.orphanTtl()),
+                now.minus(properties.detachedTtl()), CLEANUP_SIZE)) {
             // 그 사이 객체에 붙은 파일은 지워지지 않는다.
             if (fileMapper.deleteOrphan(file.id()) == 1) {
                 try {

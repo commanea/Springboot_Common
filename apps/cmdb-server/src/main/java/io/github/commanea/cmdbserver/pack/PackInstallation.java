@@ -170,7 +170,7 @@ final class PackInstallation {
                     field.multiple(), field.searchable(), field.listed()));
         }
         return new ClassRequest(item.code(), item.name(), item.description(), item.icon(), item.parentCode(),
-                item.abstractClass(), item.sortOrder(), requests, version);
+                item.abstractClass(), item.sortOrder(), false, requests, version);
     }
 
     private boolean exists(String classCode, String filter) {

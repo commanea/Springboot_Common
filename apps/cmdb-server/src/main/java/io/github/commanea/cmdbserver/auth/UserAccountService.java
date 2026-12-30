@@ -20,17 +20,19 @@ public class UserAccountService {
     private final TwoFactorService twoFactorService;
     private final GrantMapper grantMapper;
     private final AccountMapper accountMapper;
+    private final AccountRules accountRules;
     private final AccessGuard accessGuard;
     private final AuditService auditService;
     private final Clock clock;
 
     UserAccountService(PasswordService passwordService, TwoFactorService twoFactorService, GrantMapper grantMapper,
-            AccountMapper accountMapper,
+            AccountMapper accountMapper, AccountRules accountRules,
             AccessGuard accessGuard, AuditService auditService, Clock clock) {
         this.passwordService = passwordService;
         this.twoFactorService = twoFactorService;
         this.grantMapper = grantMapper;
         this.accountMapper = accountMapper;
+        this.accountRules = accountRules;
         this.accessGuard = accessGuard;
         this.auditService = auditService;
         this.clock = clock;
@@ -62,7 +64,8 @@ public class UserAccountService {
         Instant lockedUntil = account.lockedUntil();
         return new AccountStatus(account.passwordHash() != null, Boolean.TRUE.equals(account.mustChangePassword()),
                 lockedUntil != null && lockedUntil.isAfter(clock.instant()) ? lockedUntil : null,
-                account.lastLoginAt(), twoFactorService.isEnabled(userId));
+                account.lastLoginAt(), twoFactorService.isEnabled(userId),
+                accountRules.isDormant(account, clock.instant()));
     }
 
     /**

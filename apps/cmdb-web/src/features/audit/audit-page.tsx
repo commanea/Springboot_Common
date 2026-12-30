@@ -1,9 +1,12 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { FileSpreadsheet } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
 import { EmptyState, ErrorState, Loading, PageHeader } from '@/components/feedback'
 import { Pagination } from '@/components/pagination'
 import { SearchInput } from '@/components/search-input'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -13,7 +16,7 @@ import { AUDIT_EVENT_LABELS, formatDateTimeSeconds } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
 import { useClasses } from '@/lib/queries'
 import type { AuditEntry, Page } from '@/lib/types'
-import { changeParam } from '@/lib/utils'
+import { changeParam, timeZone, todayStamp } from '@/lib/utils'
 import { toAuditQuery } from './audit-query'
 
 const ALL = 'ALL'
@@ -36,8 +39,17 @@ function AuditList() {
     // 기록은 계속 쌓이므로 열 때마다 새로 받는다.
     staleTime: 0,
   })
+  const exporting = useMutation({
+    mutationFn: () => {
+      const conditions = new URLSearchParams(query)
+      conditions.delete('page')
+      conditions.set('zone', timeZone())
+      return api.save(`/audit-logs/excel?${conditions}`, `감사기록_${todayStamp()}.xlsx`)
+    },
+    onError: (error) => toast.error(error.message),
+  })
   const change = (name: string, value: string) =>
-    setParams(changeParam(params, name, value === ALL ? '' : value), { replace: name === 'keyword' })
+    setParams(changeParam(name, value === ALL ? '' : value), { replace: name === 'keyword' })
   const target = (entry: AuditEntry) => {
     const type = classes.find((item) => item.definition.code === entry.targetType)?.definition
     const name = [type?.name, entry.targetName].filter(Boolean).join(' ')
@@ -51,7 +63,12 @@ function AuditList() {
 
   return (
     <>
-      <PageHeader title="감사 기록" description="로그인, 권한, 데이터 변경을 남긴 기록입니다. 고치거나 지울 수 없습니다." />
+      <PageHeader title="감사 기록" description="로그인, 권한, 데이터 변경을 남긴 기록입니다. 고치거나 지울 수 없습니다.">
+        <Button variant="outline" disabled={exporting.isPending || !logs.data?.total} onClick={() => exporting.mutate()}>
+          <FileSpreadsheet />
+          엑셀로 내보내기
+        </Button>
+      </PageHeader>
       <div className="mb-3 flex flex-wrap items-end gap-2">
         <SearchInput value={params.get('keyword') ?? ''} onChange={(value) => change('keyword', value)} placeholder="사용자, 접속 주소, 대상 ID" />
         <Select value={params.get('event') ?? ALL} onValueChange={(value) => change('event', value)}>

@@ -41,6 +41,9 @@ export const AUDIT_EVENT_LABELS: Record<AuditEvent, string> = {
   IMPORT: '엑셀 가져오기',
   TWO_FACTOR_ENABLE: '2단계 인증 켜기',
   TWO_FACTOR_DISABLE: '2단계 인증 끄기',
+  VIEW: '조회',
+  DOWNLOAD: '파일 내려받기',
+  RESTORE: '되살리기',
 }
 
 const dateTimeSeconds = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' })

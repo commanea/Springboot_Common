@@ -36,3 +36,6 @@ CLAUDE.local.md
 .env
 .env.*
 !.env.example
+
+# HTTPS 인증서
+certs/

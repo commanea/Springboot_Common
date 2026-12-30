@@ -24,7 +24,7 @@ export function Comments({ post }: { post: Post }) {
     queryFn: () => api.get<Page<Comment>>(`/posts/${post.id}/comments?size=${SIZE}&page=${page}`),
     placeholderData: keepPreviousData,
   })
-  const goTo = (next: number) => setParams(changeParam(params, 'page', next ? String(next) : ''), { replace: true })
+  const goTo = (next: number) => setParams(changeParam('page', next ? String(next) : ''), { replace: true })
   const refresh = () =>
     Promise.all([keys.comments, keys.posts].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
   const create = async (content: string) => {

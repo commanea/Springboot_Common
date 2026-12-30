@@ -200,7 +200,8 @@ public class ClassService {
 
     private static CiClass toClass(String id, ClassRequest request, String parentId, boolean system) {
         return new CiClass(id, request.code(), request.name().strip(), request.description(), request.icon(),
-                parentId, request.abstractClass(), system, request.sortOrder(), request.version(), null);
+                parentId, request.abstractClass(), system, request.sortOrder(),
+                request.readAudited(), request.version(), null);
     }
 
     private void saveFields(ClassCatalog catalog, CiClass owner, List<ClassField> currentFields,

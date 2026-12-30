@@ -41,7 +41,7 @@ export function AttributesPage() {
     placeholderData: keepPreviousData,
   })
   const change = (name: string, value: string) => {
-    setParams(changeParam(params, name, value), { replace: name === 'keyword' })
+    setParams(changeParam(name, value), { replace: name === 'keyword' })
   }
 
   return (

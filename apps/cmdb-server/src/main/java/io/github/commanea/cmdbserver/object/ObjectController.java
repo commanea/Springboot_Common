@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ObjectController {
 
     private final ObjectService objectService;
+    private final ReadAuditor readAuditor;
 
-    ObjectController(ObjectService objectService) {
+    ObjectController(ObjectService objectService, ReadAuditor readAuditor) {
         this.objectService = objectService;
+        this.readAuditor = readAuditor;
     }
 
     /** 값에 쉼표가 있어도 나뉘지 않도록 {@code filter}는 변환하지 않은 파라미터에서 꺼낸다. */
@@ -34,14 +36,18 @@ class ObjectController {
             @RequestParam(required = false) String sort, @RequestParam MultiValueMap<String, String> parameters,
             @Valid PageRequest page) {
         List<String> filters = parameters.getOrDefault("filter", List.of());
-        return objectService.search(classCode, keyword, filters, sort, page);
+        PageResponse<ObjectView> found = objectService.search(classCode, keyword, filters, sort, page);
+        readAuditor.listed(found.items());
+        return found;
     }
 
     /** 클래스의 객체를 나누지 않고 모두 조회한다. 코드나 부서처럼 적은 데이터에 쓴다. */
     @GetMapping("/classes/{classCode}/objects/all")
     List<ObjectView> all(@PathVariable String classCode, @RequestParam(required = false) String sort,
             @RequestParam MultiValueMap<String, String> parameters) {
-        return objectService.all(classCode, parameters.getOrDefault("filter", List.of()), sort);
+        List<ObjectView> found = objectService.all(classCode, parameters.getOrDefault("filter", List.of()), sort);
+        readAuditor.listed(found);
+        return found;
     }
 
     /** 객체를 등록한다. */
@@ -54,7 +60,7 @@ class ObjectController {
     /** 객체를 조회한다. */
     @GetMapping("/objects/{id}")
     ObjectView get(@PathVariable String id) {
-        return objectService.get(id);
+        return readAuditor.viewed(objectService.get(id));
     }
 
     /** 여러 객체를 한 번에 수정한다. 하나라도 실패하면 모두 되돌린다. */
@@ -80,6 +86,18 @@ class ObjectController {
     @GetMapping("/objects/{id}/history")
     PageResponse<ObjectHistory> history(@PathVariable String id, @Valid PageRequest page) {
         return objectService.history(id, page);
+    }
+
+    /** 삭제한 객체를 최근 것부터 조회한다. */
+    @GetMapping("/classes/{classCode}/deleted")
+    PageResponse<DeletedObject> deleted(@PathVariable String classCode, @Valid PageRequest page) {
+        return objectService.deleted(classCode, page);
+    }
+
+    /** 삭제한 객체를 같은 ID로 되살린다. */
+    @PostMapping("/objects/{id}/restore")
+    RestoreResult restore(@PathVariable String id) {
+        return objectService.restore(id);
     }
 
     /** 이 객체를 참조하는 객체를 조회한다. */

@@ -36,4 +36,8 @@
         SELECT COUNT(*) FROM sys_audit_log a
         <include refid="condition"/>
     </select>
+
+    <delete id="deleteBefore">
+        DELETE FROM sys_audit_log WHERE occurred_at &lt; #{before}
+    </delete>
 </mapper>

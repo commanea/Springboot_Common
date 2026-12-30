@@ -14,6 +14,7 @@ import { PostPage } from '@/features/boards/post-page'
 import { CodesPage } from '@/features/codes/codes-page'
 import { HomePage } from '@/features/home-page'
 import { PacksPage } from '@/features/packs/packs-page'
+import { DeletedPage } from '@/features/objects/deleted-page'
 import { ObjectDetailPage } from '@/features/objects/object-detail-page'
 import { ObjectFormPage } from '@/features/objects/object-form-page'
 import { ObjectListPage } from '@/features/objects/object-list-page'
@@ -96,7 +97,7 @@ function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPas
   const queryClient = useQueryClient()
   if (me.mustChangePassword) {
     return (
-      <AuthLayout title="비밀번호를 바꿔 주세요" description="임시 비밀번호로 로그인했습니다. 바꾼 뒤에 다른 기능을 쓸 수 있습니다.">
+      <AuthLayout title="비밀번호를 바꿔 주세요" description="임시 비밀번호이거나 사용 기간이 지난 비밀번호입니다. 바꾼 뒤에 다른 기능을 쓸 수 있습니다.">
         <PasswordForm onChanged={onPasswordChanged} />
       </AuthLayout>
     )
@@ -121,6 +122,7 @@ function SignedIn({ onLogout, onPasswordChanged }: { onLogout: () => void; onPas
         </Route>
         <Route path="objects/:classCode" element={<ObjectListPage />} />
         <Route path="objects/:classCode/new" element={<ObjectFormPage />} />
+        <Route path="objects/:classCode/deleted" element={<DeletedPage />} />
         <Route path="objects/:classCode/:id" element={<ObjectDetailPage />} />
         <Route path="objects/:classCode/:id/edit" element={<ObjectFormPage />} />
         <Route path="boards" element={<BoardIndex />} />

@@ -101,6 +101,8 @@ export interface ClassDefinition {
   description: string | null
   icon: string | null
   abstractClass: boolean
+  /** 조회할 때마다 감사 기록을 남긴다. */
+  readAudited: boolean
   system: boolean
   sortOrder: number
   version: number
@@ -193,6 +195,17 @@ export interface AccountStatus {
   lockedUntil: string | null
   lastLoginAt: string | null
   twoFactorEnabled: boolean
+  /** 오래 로그인하지 않아 멈춘 계정. */
+  dormant: boolean
+}
+
+/** 삭제한 객체. */
+export interface DeletedObject {
+  id: string
+  classCode: string
+  name: string
+  deletedAt: string
+  deletedByName: string | null
 }
 
 /** 본인의 2단계 인증 상태. */
@@ -223,6 +236,9 @@ export type AuditEvent =
   | 'IMPORT'
   | 'TWO_FACTOR_ENABLE'
   | 'TWO_FACTOR_DISABLE'
+  | 'VIEW'
+  | 'DOWNLOAD'
+  | 'RESTORE'
 
 /** 감사 기록 한 건. */
 export interface AuditEntry {

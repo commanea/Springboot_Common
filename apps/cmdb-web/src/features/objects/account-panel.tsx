@@ -16,7 +16,7 @@ export function AccountPanel({ userId, name }: { userId: string; name: string })
   const account = useQuery({ queryKey, queryFn: () => api.get<AccountStatus>(`/users/${userId}/account`) })
   if (account.isPending) return <Loading rows={3} />
   if (account.isError) return <ErrorState error={account.error} onRetry={account.refetch} />
-  const { passwordIssued, mustChangePassword, lockedUntil, lastLoginAt, twoFactorEnabled } = account.data
+  const { passwordIssued, mustChangePassword, lockedUntil, lastLoginAt, twoFactorEnabled, dormant } = account.data
   const password = passwordIssued ? (mustChangePassword ? '임시 비밀번호를 아직 바꾸지 않음' : '사용 중') : '발급하지 않음'
   const rows = [
     { label: '비밀번호', value: password },
@@ -48,6 +48,7 @@ export function AccountPanel({ userId, name }: { userId: string; name: string })
         '없음'
       ),
     },
+    ...(dormant ? [{ label: '휴면', value: <Badge variant="warning">오래 로그인하지 않아 멈춤. 임시 비밀번호를 발급하면 풀립니다.</Badge> }] : []),
     {
       label: '2단계 인증',
       value: twoFactorEnabled ? (

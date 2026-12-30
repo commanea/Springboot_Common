@@ -24,12 +24,12 @@
     </select>
 
     <update id="attach">
-        UPDATE cm_file SET object_id = #{objectId}
-        WHERE id = #{id} AND object_id IS NULL AND created_by = #{userId}
+        UPDATE cm_file SET object_id = #{objectId}, detached_at = NULL, detached_from = NULL
+        WHERE id = #{id} AND object_id IS NULL AND (created_by = #{userId} OR detached_from = #{objectId})
     </update>
 
     <update id="detachExcept">
-        UPDATE cm_file SET object_id = NULL
+        UPDATE cm_file SET object_id = NULL, detached_at = #{now}, detached_from = #{objectId}
         WHERE object_id = #{objectId}
         <if test="keep.size() > 0">
             AND id NOT IN
@@ -37,9 +37,13 @@
         </if>
     </update>
 
+    <select id="countDetachedFrom" resultType="int">
+        SELECT COUNT(*) FROM cm_file WHERE id = #{id} AND object_id IS NULL AND detached_from = #{objectId}
+    </select>
+
     <select id="findOrphans" resultType="io.github.commanea.cmdbserver.file.StoredFile">
         <include refid="select"/>
-        WHERE object_id IS NULL AND created_at &lt; #{before}
+        WHERE object_id IS NULL AND created_at &lt; #{before} AND (detached_at IS NULL OR detached_at &lt; #{detachedBefore})
         ORDER BY created_at
         OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
     </select>

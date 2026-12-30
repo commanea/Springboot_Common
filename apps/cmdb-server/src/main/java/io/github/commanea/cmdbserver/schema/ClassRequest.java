@@ -17,6 +17,7 @@ import java.util.List;
  * @param parentCode    상위 클래스의 코드
  * @param abstractClass 객체를 만들 수 없는 클래스인지 여부
  * @param sortOrder     순서
+ * @param readAudited   조회할 때마다 감사 기록을 남기는지 여부
  * @param fields        이 클래스가 직접 정의하는 항목. 화면에 보일 순서대로 보낸다
  * @param version       조회할 때 받은 수정 횟수. 수정할 때만 쓴다
  */
@@ -28,6 +29,7 @@ public record ClassRequest(
         String parentCode,
         boolean abstractClass,
         int sortOrder,
+        boolean readAudited,
         @NotNull @Size(max = 200) List<@Valid @NotNull FieldRequest> fields,
         int version) {
 

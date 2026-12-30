@@ -222,4 +222,28 @@
     <select id="countHistory" resultType="long">
         SELECT COUNT(*) FROM cm_object_history WHERE object_id = #{objectId}
     </select>
+
+    <!-- 되살린 뒤 다시 삭제한 객체는 마지막 삭제만 남긴다. -->
+    <sql id="deletedCondition">
+        FROM cm_object_history h
+        WHERE h.class_code IN
+        <foreach collection="classCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        AND h.action_type = 'DELETE'
+        AND NOT EXISTS (SELECT 1 FROM cm_object o WHERE o.id = h.object_id)
+        AND NOT EXISTS (SELECT 1 FROM cm_object_history n
+                        WHERE n.object_id = h.object_id AND n.changed_at > h.changed_at)
+    </sql>
+
+    <select id="findDeleted" resultType="io.github.commanea.cmdbserver.object.DeletedObject">
+        SELECT h.object_id AS id, h.class_code, h.object_name AS name, h.changed_at AS deleted_at,
+               h.changed_by_name AS deleted_by_name
+        <include refid="deletedCondition"/>
+        ORDER BY h.changed_at DESC, h.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countDeleted" resultType="long">
+        SELECT COUNT(*)
+        <include refid="deletedCondition"/>
+    </select>
 </mapper>

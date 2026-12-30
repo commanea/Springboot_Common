@@ -217,7 +217,7 @@ class SystemInitializer implements ApplicationRunner {
         addAttribute(ids, reference);
         fields.add(1, SystemClasses.parent(ids, parentName, reference.code()));
         classService.update(request.code(), new ClassRequest(request.code(), request.name(), request.description(),
-                request.icon(), null, false, request.sortOrder(), fields, 0));
+                request.icon(), null, false, request.sortOrder(), request.readAudited(), fields, 0));
     }
 
     private void createMenus() {

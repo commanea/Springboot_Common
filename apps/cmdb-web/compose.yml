@@ -1,0 +1,18 @@
+# 화면을 HTTPS로 연다. cmdb-server의 compose.yml을 먼저 실행해 cmdb 네트워크를 만든다.
+# 인증서를 certs/cmdb.crt, certs/cmdb.key로 둔 뒤 docker compose up -d
+name: cmdb-web
+
+services:
+  cmdb-web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+    networks: [cmdb]
+
+networks:
+  cmdb:
+    external: true

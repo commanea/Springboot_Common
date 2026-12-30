@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronDown, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, History, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { EmptyState, ErrorState, Loading, PageHeader } from '@/components/feedback'
@@ -15,6 +15,7 @@ import { formatDateTime } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
 import { keys, useClasses, withDescendants } from '@/lib/queries'
 import type { Action, CiClass, CiObject, ClassField, Page } from '@/lib/types'
+import { currentParams } from '@/lib/utils'
 import { DepartmentFilter } from './department-filter'
 import { FilterBar } from './filter-bar'
 import { isTreeClass } from './hierarchy'
@@ -57,6 +58,14 @@ function ObjectPage({ ciClass, family }: { ciClass: CiClass; family: CiClass[] }
             ))}
           </div>
         )}
+        {creatable.length > 0 && (
+          <Button variant="ghost" asChild>
+            <Link to={`/objects/${definition.code}/deleted`}>
+              <History />
+              삭제한 항목
+            </Link>
+          </Button>
+        )}
         <ExcelMenu
           definition={definition}
           query={view === 'list' ? params : new URLSearchParams()}
@@ -86,7 +95,7 @@ function ObjectList({ ciClass: { definition, fields }, family, canCreate }: Obje
     placeholderData: keepPreviousData,
   })
   const change = (name: string, values: string[], replace = false) => {
-    const next = new URLSearchParams(params)
+    const next = currentParams()
     next.delete(name)
     if (name !== 'page') next.delete('page')
     values.filter(Boolean).forEach((value) => next.append(name, value))

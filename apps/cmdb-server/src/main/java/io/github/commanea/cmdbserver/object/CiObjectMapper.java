@@ -67,4 +67,9 @@ interface CiObjectMapper {
             @Param("size") int size);
 
     long countHistory(String objectId);
+
+    List<DeletedObject> findDeleted(@Param("classCodes") List<String> classCodes, @Param("offset") int offset,
+            @Param("size") int size);
+
+    long countDeleted(@Param("classCodes") List<String> classCodes);
 }

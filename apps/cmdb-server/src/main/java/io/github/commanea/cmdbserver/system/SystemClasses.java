@@ -223,7 +223,7 @@ final class SystemClasses {
     }
 
     private static ClassRequest ciClass(String code, String name, String icon, int order, List<FieldRequest> fields) {
-        return new ClassRequest(code, name, null, icon, null, false, order, fields, 0);
+        return new ClassRequest(code, name, null, icon, null, false, order, code.equals("User"), fields, 0);
     }
 
     private static FieldRequest title(Map<String, String> ids, String code, String name, boolean unique) {

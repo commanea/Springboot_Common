@@ -119,4 +119,14 @@ public final class ClassCatalog {
     public List<CiClass> withDescendants(CiClass ciClass) {
         return byId.values().stream().filter(candidate -> isA(candidate, ciClass.code())).toList();
     }
+
+    /**
+     * 조회를 감사 기록에 남길 클래스인지 확인한다. 상위 클래스에서 켜면 하위 클래스에도 적용된다.
+     *
+     * @param ciClass 클래스
+     * @return 남겨야 하면 {@code true}
+     */
+    public boolean isReadAudited(CiClass ciClass) {
+        return lineage(ciClass).stream().anyMatch(CiClass::readAudited);
+    }
 }

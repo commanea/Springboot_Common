@@ -42,6 +42,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
     icon: definition?.icon ?? 'box',
     sortOrder: String(definition?.sortOrder ?? 0),
     abstractClass: definition?.abstractClass ?? false,
+    readAudited: definition?.readAudited ?? false,
     parentCode: current?.parentCode ?? NO_PARENT,
   })
   const [fields, setFields] = useState<FieldDraft[]>(() =>
@@ -178,6 +179,10 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
             추상 클래스 (객체를 직접 만들지 않고 하위 클래스의 공통 항목만 정합니다)
           </Label>
           <FieldMessage>{errors.abstractClass}</FieldMessage>
+          <Label className="mt-3 font-normal">
+            <Checkbox checked={form.readAudited} onCheckedChange={(checked) => set('readAudited', checked === true)} />
+            누가 조회했는지 감사 기록에 남깁니다. 하위 클래스에도 적용됩니다.
+          </Label>
         </section>
         <section>
           <h2 className="mb-1 text-base font-semibold">항목</h2>

@@ -3,9 +3,9 @@ package io.github.commanea.cmdbserver.auth;
 import io.github.commanea.cmdbserver.access.CurrentUser;
 import io.github.commanea.cmdbserver.common.error.ErrorCode;
 import io.github.commanea.cmdbserver.common.error.Problems;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.security.Principal;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -42,6 +42,7 @@ class SecurityConfiguration {
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, CurrentUserAuthenticationConverter converter,
+            AccountRules accountRules,
             JsonMapper jsonMapper) {
         return http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -57,20 +58,22 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/v1/auth/**", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/v1/me", "/api/v1/me/password", "/api/v1/me/two-factor/**")
-                        .authenticated()
-                        .anyRequest().access((authentication, context) ->
-                                new AuthorizationDecision(canUseFeatures(authentication.get()))))
+                        .access((authentication, context) -> new AuthorizationDecision(
+                                isAddressAllowed(accountRules, authentication.get(), context.getRequest())))
+                        .anyRequest().access((authentication, context) -> new AuthorizationDecision(
+                                isAddressAllowed(accountRules, authentication.get(), context.getRequest())
+                                        && canUseFeatures(authentication.get()))))
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((request, response, e) ->
                                 write(response, jsonMapper, ErrorCode.UNAUTHENTICATED))
                         .accessDeniedHandler((request, response, e) ->
-                                write(response, jsonMapper, blockedReason(request.getUserPrincipal()))))
+                                write(response, jsonMapper, blockedReason(accountRules, request))))
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, e) ->
                                 write(response, jsonMapper, ErrorCode.UNAUTHENTICATED))
                         .accessDeniedHandler((request, response, e) ->
-                                write(response, jsonMapper, blockedReason(request.getUserPrincipal()))))
+                                write(response, jsonMapper, blockedReason(accountRules, request))))
                 .build();
     }
 
@@ -110,11 +113,22 @@ class SecurityConfiguration {
                 && !user.mustChangePassword() && !user.mustSetUpTwoFactor();
     }
 
+    private static boolean isAddressAllowed(AccountRules rules, Authentication authentication,
+            HttpServletRequest request) {
+        return authentication != null && authentication.getPrincipal() instanceof CurrentUser user
+                && rules.isAddressAllowed(user.permissions(), request.getRemoteAddr());
+    }
+
     /** 기능을 막은 이유. 비밀번호를 먼저 바꾸게 한다. */
-    private static ErrorCode blockedReason(Principal principal) {
-        return principal instanceof Authentication authentication
-                && authentication.getPrincipal() instanceof CurrentUser user && !user.mustChangePassword()
-                ? ErrorCode.TWO_FACTOR_SETUP_REQUIRED : ErrorCode.PASSWORD_CHANGE_REQUIRED;
+    private static ErrorCode blockedReason(AccountRules rules, HttpServletRequest request) {
+        if (!(request.getUserPrincipal() instanceof Authentication authentication
+                && authentication.getPrincipal() instanceof CurrentUser user)) {
+            return ErrorCode.UNAUTHENTICATED;
+        }
+        if (!rules.isAddressAllowed(user.permissions(), request.getRemoteAddr())) {
+            return ErrorCode.ADDRESS_NOT_ALLOWED;
+        }
+        return user.mustChangePassword() ? ErrorCode.PASSWORD_CHANGE_REQUIRED : ErrorCode.TWO_FACTOR_SETUP_REQUIRED;
     }
 
     private static void write(HttpServletResponse response, JsonMapper jsonMapper, ErrorCode code)

@@ -1,5 +1,7 @@
 package io.github.commanea.cmdbserver.file;
 
+import io.github.commanea.cmdbserver.audit.AuditEvent;
+import io.github.commanea.cmdbserver.audit.AuditService;
 import io.github.commanea.cmdbserver.object.value.FileView;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.Resource;
@@ -23,9 +25,11 @@ import org.springframework.web.multipart.MultipartFile;
 class FileController {
 
     private final FileService fileService;
+    private final AuditService auditService;
 
-    FileController(FileService fileService) {
+    FileController(FileService fileService, AuditService auditService) {
         this.fileService = fileService;
+        this.auditService = auditService;
     }
 
     /** 파일을 올린다. 받은 ID를 객체의 파일 항목에 넣는다. */
@@ -40,6 +44,10 @@ class FileController {
     @GetMapping("/{id}/content")
     ResponseEntity<Resource> download(@PathVariable String id) {
         FileService.Download download = fileService.download(id);
+        if (download.file().objectId() != null) {
+            auditService.record(AuditEvent.DOWNLOAD, true, "File", download.file().objectId(),
+                    download.file().originalName());
+        }
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename(download.file().originalName(), StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()

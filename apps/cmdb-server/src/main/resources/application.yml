@@ -56,6 +56,18 @@ server:
     include-message: never
     include-stacktrace: never
 
+logging:
+  file:
+    # 로그를 남길 파일. 비우면 화면에만 출력한다.
+    name: ${CMDB_LOG_FILE:}
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 90
+      total-size-cap: 5GB
+  pattern:
+    correlation: "[%X{requestId:-}] "
+
 management:
   endpoints:
     web:
@@ -93,6 +105,12 @@ cmdb:
     encryption-key: ${CMDB_ENCRYPTION_KEY:}
     # 모든 사용자가 2단계 인증을 켜야 하면 true로 바꾼다.
     two-factor-required: ${CMDB_TWO_FACTOR_REQUIRED:false}
+    # 비밀번호를 정한 지 이 날수가 지나면 바꾸게 한다. 0이면 만료하지 않는다.
+    password-max-days: ${CMDB_PASSWORD_MAX_DAYS:0}
+    # 이 날수 동안 로그인하지 않은 계정을 멈춘다. 관리자가 비밀번호를 발급하면 풀린다. 0이면 멈추지 않는다.
+    dormant-days: ${CMDB_DORMANT_DAYS:0}
+    # 관리자가 접속할 수 있는 주소나 대역. 쉼표로 나눈다. 비우면 제한하지 않는다. 예: 10.0.0.0/8, 127.0.0.1
+    admin-allowed-ips: ${CMDB_ADMIN_ALLOWED_IPS:}
     # 첫 실행 때 만드는 admin 계정의 비밀번호. 비워 두면 임의로 만들어 로그에 한 번 출력한다.
     initial-admin-password: ${CMDB_ADMIN_PASSWORD:}
   mail:
@@ -106,3 +124,8 @@ cmdb:
     directory: ${CMDB_FILE_DIR:./data/files}
     allowed-extensions: pdf, png, jpg, jpeg, gif, webp, txt, csv, zip, doc, docx, xls, xlsx, ppt, pptx, hwp, hwpx
     orphan-ttl: 24h
+    # 객체를 삭제하거나 첨부를 뺀 뒤 파일을 남겨 두는 기간. 그 안에 객체를 되살리면 첨부도 돌아온다.
+    detached-ttl: 30d
+  audit:
+    # 감사 기록을 보관할 날수. 0이면 지우지 않는다. 365보다 작을 수 없다.
+    retention-days: ${CMDB_AUDIT_RETENTION_DAYS:0}

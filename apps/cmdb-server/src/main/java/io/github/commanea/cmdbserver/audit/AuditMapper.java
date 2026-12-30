@@ -1,9 +1,10 @@
 package io.github.commanea.cmdbserver.audit;
 
+import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 
-/** 감사 기록의 SQL. 수정과 삭제는 제공하지 않는다. */
+/** 감사 기록의 SQL. 수정은 제공하지 않고, 삭제는 보관 기간이 지난 것만 한다. */
 @Mapper
 interface AuditMapper {
 
@@ -29,4 +30,6 @@ interface AuditMapper {
      * @return 개수
      */
     long count(AuditCriteria criteria);
+
+    int deleteBefore(Instant before);
 }

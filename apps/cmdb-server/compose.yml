@@ -1,0 +1,48 @@
+# 서버와 PostgreSQL을 함께 실행한다. .env.example을 .env로 복사해 값을 채운 뒤 docker compose up -d
+# 서버의 포트는 밖에 열지 않는다. 화면(cmdb-web)의 컨테이너가 cmdb 네트워크로 접속한다.
+name: cmdb-server
+
+services:
+  cmdb-server:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # 다른 DB를 쓰려면 .env에 CMDB_DB_URL을 적고 아래 db를 지운다.
+      CMDB_DB_URL: ${CMDB_DB_URL:-jdbc:postgresql://db:5432/cmdb}
+      CMDB_DB_USERNAME: ${CMDB_DB_USERNAME:-cmdb}
+      CMDB_DB_PASSWORD: ${CMDB_DB_PASSWORD:?.env에 CMDB_DB_PASSWORD를 적으세요}
+      CMDB_JWT_SECRET: ${CMDB_JWT_SECRET:?.env에 CMDB_JWT_SECRET을 적으세요}
+      CMDB_FORWARD_HEADERS: native
+      CMDB_LOG_FILE: /data/logs/cmdb.log
+    volumes:
+      - server-data:/data
+    networks: [internal, cmdb]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cmdb
+      POSTGRES_USER: cmdb
+      POSTGRES_PASSWORD: ${CMDB_DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      # 처음 만드는 동안에는 소켓으로만 열리므로 주소로 확인한다.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, cmdb]
+      interval: 5s
+      retries: 24
+
+volumes:
+  server-data:
+  db-data:
+
+networks:
+  internal:
+  cmdb:
+    name: cmdb

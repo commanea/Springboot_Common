@@ -157,7 +157,11 @@ public class ObjectStore {
         if (ciClass.abstractClass()) {
             throw ApiException.conflict("추상 클래스에는 객체를 만들 수 없습니다. 하위 클래스를 골라 주세요.");
         }
-        String id = Ids.next();
+        return create(Ids.next(), catalog, ciClass, request, trusted);
+    }
+
+    private ObjectView create(String id, ClassCatalog catalog, CiClass ciClass, Map<String, JsonNode> request,
+            Set<String> trusted) {
         List<ClassField> fields = catalog.fields(ciClass);
         Map<String, List<StoredValue>> values = objectValidator.validate(fields, request, Map.of(),
                 new ValueContext(catalog, id, trusted));
@@ -275,6 +279,61 @@ public class ObjectStore {
         List<String> classIds = catalog.all().stream().filter(readable).map(CiClass::id).toList();
         return PageResponse.of(objectMapper.findReferences(id, classIds, page.offset(), page.size()),
                 objectMapper.countReferences(id, classIds), page);
+    }
+
+    /**
+     * 삭제한 뒤 되살리지 않은 객체를 최근 것부터 조회한다.
+     *
+     * @param classCode 클래스 코드
+     * @param readable  결과에 넣을 클래스를 고르는 조건
+     * @param page      페이지 조건
+     * @return 한 페이지
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<DeletedObject> deleted(String classCode, Predicate<CiClass> readable, PageRequest page) {
+        ClassCatalog catalog = catalogLoader.load();
+        List<String> codes = catalog.withDescendants(catalog.require(classCode)).stream().filter(readable)
+                .map(CiClass::code).toList();
+        return PageResponse.of(objectMapper.findDeleted(codes, page.offset(), page.size()),
+                objectMapper.countDeleted(codes), page);
+    }
+
+    /**
+     * 삭제한 객체의 클래스를 찾는다.
+     *
+     * @param id 객체 ID
+     * @return 클래스 코드
+     */
+    @Transactional(readOnly = true)
+    public String deletedClassCode(String id) {
+        return lastDeletion(id).classCode();
+    }
+
+    /**
+     * 삭제할 때의 값으로 객체를 되살린다. ID가 같으므로 변경 이력이 이어진다. 지금의 클래스에 없는 항목은 버리고, 나머지 규칙은
+     * 새로 등록할 때와 같이 확인한다.
+     *
+     * @param id 객체 ID
+     * @return 되살린 결과
+     */
+    @Transactional
+    public RestoreResult restore(String id) {
+        HistoryRow deletion = lastDeletion(id);
+        ClassCatalog catalog = catalogLoader.load();
+        CiClass ciClass = catalog.require(deletion.classCode());
+        Snapshot snapshot = new Snapshot(jsonMapper.readTree(deletion.snapshot()), catalog.fields(ciClass),
+                fileId -> fileService.isDetachedFrom(fileId, id));
+        ObjectView restored = create(id, catalog, ciClass, snapshot.toRequest(), Set.of());
+        auditService.record(AuditEvent.RESTORE, true, ciClass.code(), id, null);
+        return new RestoreResult(restored, snapshot.lostFiles());
+    }
+
+    private HistoryRow lastDeletion(String id) {
+        if (objectMapper.findById(id).isPresent()) {
+            throw ApiException.conflict("삭제되지 않은 객체입니다.");
+        }
+        return objectMapper.findHistory(id, 0, 1).stream().findFirst()
+                .filter(row -> row.actionType() == ChangeType.DELETE).orElseThrow(ApiException::notFound);
     }
 
     private ObjectRow find(String id) {

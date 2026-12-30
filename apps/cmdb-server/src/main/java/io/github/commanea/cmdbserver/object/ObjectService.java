@@ -146,6 +146,31 @@ public class ObjectService {
         return objectStore.references(id, this::isReadable, page);
     }
 
+    /**
+     * 삭제한 객체를 최근 것부터 조회한다. 하위 클래스의 객체도 나온다.
+     *
+     * @param classCode 클래스 코드
+     * @param page      페이지 조건
+     * @return 한 페이지
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<DeletedObject> deleted(String classCode, PageRequest page) {
+        requireClass(classCode, Action.READ);
+        return objectStore.deleted(classCode, this::isReadable, page);
+    }
+
+    /**
+     * 삭제한 객체를 되살린다. 등록할 권한이 필요하다.
+     *
+     * @param id 객체 ID
+     * @return 되살린 결과
+     */
+    @Transactional
+    public RestoreResult restore(String id) {
+        requireClass(objectStore.deletedClassCode(id), Action.CREATE);
+        return objectStore.restore(id);
+    }
+
     private void requireClass(String classCode, Action action) {
         accessGuard.require(catalogLoader.load().require(classCode), action);
     }
