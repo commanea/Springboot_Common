@@ -131,15 +131,18 @@ export const api = {
   },
 
   /** 파일을 올린다. */
-  upload<T>(file: File) {
+  upload<T>(file: File, path = '/files') {
     const form = new FormData()
     form.append('file', file)
-    return json<T>('/files', { method: 'POST', body: form })
+    return json<T>(path, { method: 'POST', body: form })
   },
 
-  /** 토큰이 필요한 파일을 받아 저장한다. */
-  async download(fileId: string, name: string) {
-    const response = await request(`/files/${fileId}/content`, {})
+  /** 올린 파일을 받아 저장한다. */
+  download: (fileId: string, name: string) => api.save(`/files/${fileId}/content`, name),
+
+  /** 토큰이 필요한 주소의 내용을 파일로 저장한다. */
+  async save(path: string, name: string) {
+    const response = await request(path, {})
     const url = URL.createObjectURL(await response.blob())
     const link = Object.assign(document.createElement('a'), { href: url, download: name })
     link.click()

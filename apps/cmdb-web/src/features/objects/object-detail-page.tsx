@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog, EmptyState, ErrorState, Loading, PageHeader } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { GraphPanel } from '@/features/graph/graph-panel'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
@@ -83,6 +84,7 @@ export function ObjectDetailPage() {
           {isRole && can('security', 'READ') && <TabsTrigger value="grants">권한</TabsTrigger>}
           {isUser && can('security', 'READ') && <TabsTrigger value="account">계정</TabsTrigger>}
           <TabsTrigger value="references">연결된 객체</TabsTrigger>
+          <TabsTrigger value="graph">관계도</TabsTrigger>
           <TabsTrigger value="history">변경 이력</TabsTrigger>
         </TabsList>
         <TabsContent value="values">
@@ -105,6 +107,9 @@ export function ObjectDetailPage() {
         </TabsContent>
         <TabsContent value="references">
           <ReferencesPanel objectId={data.id} />
+        </TabsContent>
+        <TabsContent value="graph">
+          <GraphPanel objectId={data.id} />
         </TabsContent>
         <TabsContent value="history">
           <HistoryPanel objectId={data.id} fields={fields} />

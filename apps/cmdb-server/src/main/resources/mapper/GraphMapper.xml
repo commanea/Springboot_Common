@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.graph.GraphMapper">
+
+    <sql id="classIds">
+        <foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+    </sql>
+
+    <select id="findLinks" resultType="io.github.commanea.cmdbserver.graph.GraphMapper$Link">
+        SELECT o.id AS from_id, o.name AS from_name, o.class_id AS from_class_id,
+               r.id AS to_id, r.name AS to_name, r.class_id AS to_class_id, f.name AS field_name
+        FROM cm_object_value v
+        JOIN cm_object o ON o.id = v.object_id
+        JOIN cm_object r ON r.id = v.ref_object_id
+        JOIN cm_class_field f ON f.id = v.field_id
+        WHERE <choose>
+            <when test="outgoing">v.object_id</when>
+            <otherwise>v.ref_object_id</otherwise>
+        </choose> IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        AND o.class_id IN <include refid="classIds"/>
+        AND r.class_id IN <include refid="classIds"/>
+        ORDER BY o.name, o.id, f.sort_order, r.id, f.id
+        OFFSET 0 ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+</mapper>

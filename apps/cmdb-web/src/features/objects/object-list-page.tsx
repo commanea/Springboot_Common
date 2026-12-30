@@ -9,11 +9,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ExcelMenu } from '@/features/excel/excel-menu'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/labels'
 import { usePermissions } from '@/lib/permissions'
 import { keys, useClasses, withDescendants } from '@/lib/queries'
-import type { CiClass, CiObject, ClassField, Page } from '@/lib/types'
+import type { Action, CiClass, CiObject, ClassField, Page } from '@/lib/types'
 import { DepartmentFilter } from './department-filter'
 import { FilterBar } from './filter-bar'
 import { isTreeClass } from './hierarchy'
@@ -56,6 +57,11 @@ function ObjectPage({ ciClass, family }: { ciClass: CiClass; family: CiClass[] }
             ))}
           </div>
         )}
+        <ExcelMenu
+          definition={definition}
+          query={view === 'list' ? params : new URLSearchParams()}
+          canImport={family.some((item) => ['CREATE', 'UPDATE'].some((action) => canClass(item.definition, action as Action)))}
+        />
         <CreateButton classes={creatable} />
       </PageHeader>
       {view === 'tree' ? <TreeView ciClass={ciClass} /> : <ObjectList ciClass={ciClass} family={family} canCreate={creatable.length > 0} />}

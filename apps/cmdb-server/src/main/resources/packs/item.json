@@ -1,0 +1,179 @@
+{
+  "code": "item",
+  "name": "아이템관리",
+  "icon": "package",
+  "description": "품목과 재고 수량, 보관 창고, 입출고 이력을 관리합니다.",
+  "codeGroups": [
+    {
+      "code": "ITEM_UNIT",
+      "name": "단위",
+      "codes": [
+        {"value": "EA", "name": "개"},
+        {"value": "BOX", "name": "상자"},
+        {"value": "KG", "name": "킬로그램"},
+        {"value": "L", "name": "리터"},
+        {"value": "M", "name": "미터"}
+      ]
+    },
+    {
+      "code": "STOCK_MOVE",
+      "name": "입출고 종류",
+      "codes": [
+        {"value": "IN", "name": "입고"},
+        {"value": "OUT", "name": "출고"},
+        {"value": "RETURN", "name": "반품"},
+        {"value": "ADJUST", "name": "재고 조정"}
+      ]
+    }
+  ],
+  "attributes": [
+    {"code": "money", "name": "금액", "dataType": "NUMBER", "minValue": 0},
+    {"code": "quantity", "name": "수량", "dataType": "NUMBER", "minValue": 0},
+    {"code": "serialText", "name": "관리 번호", "dataType": "TEXT", "maxLength": 50, "pattern": "[A-Za-z0-9._/-]+"},
+    {"code": "codeItemUnit", "name": "단위", "dataType": "CODE", "codeGroup": "ITEM_UNIT"},
+    {"code": "codeStockMove", "name": "입출고 종류", "dataType": "CODE", "codeGroup": "STOCK_MOVE"},
+    {"code": "refVendor", "name": "거래처", "dataType": "CLASS", "refClassCode": "Vendor"},
+    {"code": "refItemCategory", "name": "아이템 분류", "dataType": "CLASS", "refClassCode": "ItemCategory"},
+    {"code": "refWarehouse", "name": "창고", "dataType": "CLASS", "refClassCode": "Warehouse"},
+    {"code": "refItem", "name": "아이템", "dataType": "CLASS", "refClassCode": "Item"}
+  ],
+  "classes": [
+    {
+      "code": "Item",
+      "name": "아이템",
+      "icon": "package",
+      "description": "사고 보관하고 쓰는 물건",
+      "sortOrder": 50,
+      "fields": [
+        {
+          "code": "name",
+          "name": "아이템명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {
+          "code": "itemCode",
+          "name": "아이템 코드",
+          "attribute": "serialText",
+          "required": true,
+          "unique": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "category", "name": "분류", "attribute": "refItemCategory", "listed": true},
+        {"code": "spec", "name": "규격", "attribute": "text", "searchable": true, "listed": true},
+        {"code": "unit", "name": "단위", "attribute": "codeItemUnit", "required": true, "listed": true},
+        {"code": "stock", "name": "재고 수량", "attribute": "quantity", "required": true, "listed": true},
+        {"code": "safetyStock", "name": "안전 재고", "attribute": "quantity", "listed": true},
+        {"code": "price", "name": "단가", "attribute": "money"},
+        {"code": "warehouse", "name": "보관 창고", "attribute": "refWarehouse", "listed": true},
+        {"code": "vendor", "name": "구입처", "attribute": "refVendor"},
+        {"code": "enabled", "name": "사용", "attribute": "yesNo", "required": true},
+        {"code": "files", "name": "첨부", "attribute": "file", "multiple": true},
+        {"code": "memo", "name": "메모", "attribute": "longText"}
+      ]
+    },
+    {
+      "code": "StockMovement",
+      "name": "입출고 이력",
+      "icon": "history",
+      "description": "아이템이 들어오고 나간 기록",
+      "sortOrder": 60,
+      "fields": [
+        {
+          "code": "name",
+          "name": "제목",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "item", "name": "아이템", "attribute": "refItem", "required": true, "listed": true},
+        {"code": "kind", "name": "종류", "attribute": "codeStockMove", "required": true, "listed": true},
+        {"code": "quantity", "name": "수량", "attribute": "quantity", "required": true, "listed": true},
+        {"code": "movedOn", "name": "날짜", "attribute": "date", "required": true, "listed": true},
+        {"code": "person", "name": "담당자", "attribute": "refUser", "listed": true},
+        {"code": "memo", "name": "메모", "attribute": "longText"}
+      ]
+    },
+    {
+      "code": "ItemCategory",
+      "name": "아이템 분류",
+      "icon": "tag",
+      "description": "아이템을 묶는 분류",
+      "sortOrder": 70,
+      "fields": [
+        {
+          "code": "name",
+          "name": "분류명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "parent", "name": "상위 분류", "attribute": "refItemCategory", "listed": true},
+        {"code": "sortOrder", "name": "순서", "attribute": "sortNumber"}
+      ]
+    },
+    {
+      "code": "Warehouse",
+      "name": "창고",
+      "icon": "folder",
+      "description": "아이템을 보관하는 곳",
+      "sortOrder": 80,
+      "fields": [
+        {
+          "code": "name",
+          "name": "창고명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "manager", "name": "담당자", "attribute": "refUser", "listed": true},
+        {"code": "address", "name": "주소", "attribute": "text", "listed": true}
+      ]
+    },
+    {
+      "code": "Vendor",
+      "name": "거래처",
+      "icon": "building",
+      "description": "물건을 사거나 유지보수를 맡긴 회사",
+      "sortOrder": 40,
+      "fields": [
+        {
+          "code": "name",
+          "name": "거래처명",
+          "attribute": "text",
+          "title": true,
+          "required": true,
+          "searchable": true,
+          "listed": true
+        },
+        {"code": "manager", "name": "담당자", "attribute": "text", "listed": true},
+        {"code": "phone", "name": "전화번호", "attribute": "phoneText", "listed": true},
+        {"code": "email", "name": "이메일", "attribute": "emailText", "listed": true},
+        {"code": "memo", "name": "메모", "attribute": "longText"}
+      ]
+    }
+  ],
+  "widgets": [
+    {"name": "전체 아이템", "target": "Item", "view": "NUMBER", "sortOrder": 110},
+    {
+      "name": "분류별 재고 수량",
+      "target": "Item",
+      "view": "BAR",
+      "sortOrder": 120,
+      "groupField": "category",
+      "sumField": "stock"
+    },
+    {"name": "창고별 아이템", "target": "Item", "view": "BAR", "sortOrder": 130, "groupField": "warehouse"},
+    {"name": "최근 입출고", "target": "StockMovement", "view": "RECENT", "sortOrder": 140}
+  ]
+}
