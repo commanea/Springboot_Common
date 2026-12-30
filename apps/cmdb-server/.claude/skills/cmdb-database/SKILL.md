@@ -5,7 +5,7 @@ description: Use when writing or changing SQL, MyBatis mapper XML, or Flyway mig
 
 # 여러 DB에서 동작하는 SQL
 
-SQL 하나로 H2, MariaDB, Oracle, PostgreSQL을 모두 지원한다. `databaseId`로 나누는 것은 다른 방법이 없을 때만 쓴다.
+SQL 하나로 H2, MariaDB, Oracle, PostgreSQL을 모두 지원한다. DB는 `spring.datasource.url`로 정해지고, 자료형의 차이는 `DatabaseType`에 모아 둔다. `databaseId`로 나누는 것은 다른 방법이 없을 때만 쓴다.
 
 | 주제 | 규칙 |
 | --- | --- |
@@ -17,7 +17,7 @@ SQL 하나로 H2, MariaDB, Oracle, PostgreSQL을 모두 지원한다. `databaseI
 | 페이지 | `OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY` |
 | 정렬 | `NULL`의 순서가 DB마다 다르다. `CASE WHEN 열 IS NULL THEN 1 ELSE 0 END`를 앞에 둔다 |
 | 검색 | `LOWER(열) LIKE #{값} ESCAPE '!'`. `%`, `_`, `!`는 `LikePattern`으로 바꾼다 |
-| 별칭 | 테이블 별칭에 `AS`를 쓰지 않는다 |
+| 별칭 | 테이블 별칭에 `AS`를 쓰지 않는다. `resource`, `system`, `unique`처럼 예약어인 열 별칭은 큰따옴표로 감싼다 |
 | 등록 | 여러 행을 한 문장으로 넣지 않는다 |
 | IN | 값은 1000개까지 |
 | 이름 | 30자까지. `size`, `level`, `comment`, `resource` 같은 예약어를 쓰지 않는다 |

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.schema.AttributeMapper">
+
+    <sql id="select">
+        SELECT a.id, a.code, a.name, a.description, a.data_type, a.ref_class_id, c.code AS ref_class_code,
+               a.code_group, a.max_length, a.min_value, a.max_value, a.pattern, a.system_yn AS "system",
+               a.version, a.updated_at
+        FROM cm_attribute a
+        LEFT JOIN cm_class c ON c.id = a.ref_class_id
+    </sql>
+
+    <sql id="condition">
+        <where>
+            <if test="keyword != null">
+                (LOWER(a.name) LIKE #{keyword} ESCAPE '!' OR LOWER(a.code) LIKE #{keyword} ESCAPE '!')
+            </if>
+            <if test="dataType != null">AND a.data_type = #{dataType}</if>
+        </where>
+    </sql>
+
+    <select id="search" resultType="io.github.commanea.cmdbserver.schema.Attribute">
+        <include refid="select"/>
+        <include refid="condition"/>
+        ORDER BY a.system_yn, a.name, a.id
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM cm_attribute a
+        <include refid="condition"/>
+    </select>
+
+    <select id="findById" resultType="io.github.commanea.cmdbserver.schema.Attribute">
+        <include refid="select"/>
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="findByCode" resultType="io.github.commanea.cmdbserver.schema.Attribute">
+        <include refid="select"/>
+        WHERE a.code = #{code}
+    </select>
+
+    <insert id="insert">
+        <bind name="now" value="@java.time.Instant@now()"/>
+        INSERT INTO cm_attribute (id, code, name, description, data_type, ref_class_id, code_group, max_length,
+                                  min_value, max_value, pattern, system_yn, version,
+                                  created_at, created_by, updated_at, updated_by)
+        VALUES (#{a.id}, #{a.code}, #{a.name}, #{a.description}, #{a.dataType}, #{a.refClassId}, #{a.codeGroup},
+                #{a.maxLength}, #{a.minValue}, #{a.maxValue}, #{a.pattern}, #{a.system}, 0,
+                #{now}, #{actor}, #{now}, #{actor})
+    </insert>
+
+    <update id="update">
+        <bind name="now" value="@java.time.Instant@now()"/>
+        UPDATE cm_attribute
+        SET name = #{a.name}, description = #{a.description}, max_length = #{a.maxLength},
+            min_value = #{a.minValue}, max_value = #{a.maxValue}, pattern = #{a.pattern},
+            version = version + 1, updated_at = #{now}, updated_by = #{actor}
+        WHERE id = #{a.id} AND version = #{a.version}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM cm_attribute WHERE id = #{id} AND version = #{version}
+    </delete>
+
+    <select id="countUses" resultType="int">
+        SELECT COUNT(*) FROM cm_class_field WHERE attribute_id = #{id}
+    </select>
+
+    <select id="countByCodeGroup" resultType="int">
+        SELECT COUNT(*) FROM cm_attribute WHERE code_group = #{codeGroup}
+    </select>
+</mapper>

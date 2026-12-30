@@ -5,7 +5,7 @@
 
 - 백엔드: `cmdb-server` (자바 17, 스프링부트 4.2, MyBatis)
 - 프론트엔드: `cmdb-web` (React, Tailwind CSS, shadcn/ui)
-- DB: MariaDB, Oracle, PostgreSQL 중 선택. 개발용 기본값은 H2
+- DB: MariaDB, Oracle, PostgreSQL 중 선택. `application.yml`의 접속 주소만 바꾸면 된다. 개발용 기본값은 H2
 
 ## 핵심 개념
 

@@ -41,7 +41,7 @@ run_tests() {
         postgresql) url="jdbc:postgresql://$address/cmdb" ;;
     esac
     # 동시에 실행하므로 결과 폴더를 나눈다. 클래스는 미리 컴파일해 둔 것을 쓴다.
-    CMDB_TEST_DB=$1 CMDB_DB_URL=$url CMDB_DB_USERNAME=cmdb CMDB_DB_PASSWORD=cmdb \
+    CMDB_DB_URL=$url CMDB_DB_USERNAME=cmdb CMDB_DB_PASSWORD=cmdb \
         ./mvnw -q surefire:test -Dsurefire.reportNameSuffix="$1" \
         -Dsurefire.tempDir="surefire-$1"
 }

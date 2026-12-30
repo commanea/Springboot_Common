@@ -1,4 +1,4 @@
--- 모든 지원 DB에서 실행된다. DB마다 다른 자료형은 application-<DB>.yml의 placeholders로 바꾼다.
+-- 모든 지원 DB에서 실행된다. DB마다 다른 자료형은 DatabaseType이 바꿔 넣는다.
 
 CREATE TABLE cm_class (
     id          VARCHAR(36)  NOT NULL,

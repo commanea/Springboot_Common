@@ -1,21 +1,21 @@
-# 기본값은 설치 없이 바로 실행하는 H2이다.
-# 다른 DB는 SPRING_PROFILES_ACTIVE를 mariadb, oracle, postgresql 중 하나로 지정한다.
 spring:
   application:
     name: cmdb-server
+  # 쓸 DB의 주소만 적으면 종류를 알아내어 테이블을 만들고 그에 맞게 실행한다.
+  #   H2(기본값)       jdbc:h2:file:./data/cmdb
+  #   MariaDB 10.6+    jdbc:mariadb://localhost:3306/cmdb
+  #   Oracle 19c+      jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+  #   PostgreSQL 14+   jdbc:postgresql://localhost:5432/cmdb
+  # 실제 주소와 비밀번호는 이 파일 대신 application-local.yml이나 환경 변수에 둔다.
   datasource:
     url: ${CMDB_DB_URL:jdbc:h2:file:./data/cmdb}
     username: ${CMDB_DB_USERNAME:sa}
     password: ${CMDB_DB_PASSWORD:}
-  flyway:
-    # DB마다 이름이 다른 자료형만 바꿔 넣는다. 마이그레이션 SQL은 하나로 관리한다.
-    placeholders:
-      ts: TIMESTAMP(6)
-      clob: CLOB
-      opts: ""
   jackson:
     deserialization:
       use-big-decimal-for-floats: true
+      # 생략한 예/아니오와 숫자를 false와 0으로 받는다.
+      fail-on-null-for-primitives: false
   servlet:
     multipart:
       max-file-size: 20MB
@@ -23,7 +23,6 @@ spring:
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
-  type-aliases-package: io.github.commanea.cmdbserver
   type-handlers-package: io.github.commanea.cmdbserver.common.mybatis
   configuration:
     map-underscore-to-camel-case: true
@@ -48,10 +47,8 @@ management:
 
 cmdb:
   security:
-    # 32바이트 이상의 임의 문자열. 비워 두면 실행할 때마다 새로 만들어 로그인이 모두 풀린다.
+    # 32바이트 이상의 임의 문자열. H2에서만 비워 둘 수 있고, 그러면 실행할 때마다 새로 만든다.
     jwt-secret: ${CMDB_JWT_SECRET:}
-    # 비밀키 자동 생성은 H2로 개발할 때만 허용한다.
-    allow-generated-secret: true
     access-token-ttl: 15m
     refresh-idle-ttl: 8h
     session-max-ttl: 24h

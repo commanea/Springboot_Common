@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.commanea.cmdbserver.access.GrantMapper">
+
+    <select id="findByRole" resultType="io.github.commanea.cmdbserver.access.Grant">
+        SELECT resource_name AS "resource", action_name AS action
+        FROM sys_role_grant
+        WHERE role_id = #{roleId}
+        ORDER BY resource_name, action_name
+    </select>
+
+    <select id="findByUser" resultType="io.github.commanea.cmdbserver.access.Grant">
+        SELECT DISTINCT g.resource_name AS "resource", g.action_name AS action
+        FROM cm_object_value v
+        JOIN cm_class_field f ON f.id = v.field_id AND f.code = 'roles'
+        JOIN cm_class c ON c.id = f.class_id AND c.code = 'User'
+        JOIN sys_role_grant g ON g.role_id = v.ref_object_id
+        WHERE v.object_id = #{userId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO sys_role_grant (role_id, resource_name, action_name)
+        VALUES (#{roleId}, #{grant.resource}, #{grant.action})
+    </insert>
+
+    <delete id="deleteByRole">
+        DELETE FROM sys_role_grant WHERE role_id = #{roleId}
+    </delete>
+
+    <delete id="deleteByResource">
+        DELETE FROM sys_role_grant WHERE resource_name = #{resource}
+    </delete>
+
+    <select id="countActiveAdministrators" resultType="int">
+        SELECT COUNT(DISTINCT r.object_id)
+        FROM cm_object_value r
+        JOIN cm_class_field rf ON rf.id = r.field_id AND rf.code = 'roles'
+        JOIN cm_class c ON c.id = rf.class_id AND c.code = 'User'
+        JOIN sys_role_grant g ON g.role_id = r.ref_object_id AND g.resource_name = '*'
+        JOIN sys_credential p ON p.user_id = r.object_id
+        JOIN cm_class_field ef ON ef.class_id = c.id AND ef.code = 'enabled'
+        JOIN cm_object_value e ON e.object_id = r.object_id AND e.field_id = ef.id AND e.text_value = 'Y'
+    </select>
+
+    <select id="lockSystem" resultType="string">
+        SELECT lock_name FROM sys_lock WHERE lock_name = 'SYSTEM' FOR UPDATE
+    </select>
+</mapper>
