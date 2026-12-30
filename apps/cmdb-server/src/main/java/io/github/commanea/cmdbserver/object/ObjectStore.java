@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -198,6 +199,20 @@ public class ObjectStore {
         fileService.detachExcept(id, fileIds(after));
         applyAfter(change);
         return finish(catalog, change);
+    }
+
+    /**
+     * 지금 값을 보고 새 값을 정한다. 여러 요청이 같은 객체를 계산해 바꿔도 차례로 처리되어 어긋나지 않는다.
+     *
+     * @param id     객체 ID
+     * @param change 지금 객체를 받아 바꿀 항목의 값을 돌려주는 계산
+     * @return 수정한 객체
+     */
+    @Transactional
+    public ObjectView modify(String id, Function<ObjectView, Map<String, JsonNode>> change) {
+        objectMapper.lock(id).orElseThrow(ApiException::notFound);
+        ObjectView current = get(id);
+        return update(id, new ObjectRequest(change.apply(current), current.version()));
     }
 
     /**

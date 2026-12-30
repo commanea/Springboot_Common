@@ -90,6 +90,11 @@
         WHERE o.id = #{id}
     </select>
 
+    <!-- 잠근 뒤에는 다른 요청이 바꾼 값을 다시 읽도록 캐시를 비운다. -->
+    <select id="lock" resultType="string" flushCache="true">
+        SELECT id FROM cm_object WHERE id = #{id} FOR UPDATE
+    </select>
+
     <sql id="selectValue">
         SELECT v.object_id, v.field_id, v.seq, v.text_value, v.long_value, v.number_value, v.time_value,
                v.ref_object_id, r.name AS ref_name, c.code AS ref_class_code,

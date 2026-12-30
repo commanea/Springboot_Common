@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -70,6 +74,69 @@ class PackApiTests extends ApiTestSupport {
         get("/packs", reader.token()).expect(200);
         post("/packs/asset/install", reader.token(), null).expect(403);
         get("/packs", createUser(admin).token()).expect(403);
+    }
+
+    private String item(int stock) {
+        return id(createObject(admin, "Item", Map.of("name", unique("item"), "itemCode", unique("I-"),
+                "unit", code("ITEM_UNIT", "EA"), "stock", stock, "enabled", true)));
+    }
+
+    private Response move(String token, String item, String kind, Object quantity) {
+        return createObject(token, "StockMovement", Map.of("name", unique("move"), "item", item,
+                "kind", code("STOCK_MOVE", kind), "quantity", quantity, "movedOn", "2027-01-31"));
+    }
+
+    private void assertStock(String item, String expected) {
+        assertThat(get("/objects/" + item, admin).expect(200).get("values").get("stock").decimalValue())
+                .isEqualByComparingTo(expected);
+    }
+
+    @Test
+    void 입출고를_등록하면_재고가_바뀐다() {
+        String item = item(10);
+        move(admin, item, "IN", 5.5).expect(201);
+        assertStock(item, "15.5");
+        move(admin, item, "OUT", 4).expect(201);
+        assertStock(item, "11.5");
+        move(admin, item, "RETURN", 1).expect(201);
+        assertStock(item, "12.5");
+        assertThat(move(admin, item, "OUT", 13).errorFields()).containsExactly("quantity");
+        assertStock(item, "12.5");
+        move(admin, item, "ADJUST", 7).expect(201);
+        assertStock(item, "7");
+        TestUser keeper = createUser(admin, "class:StockMovement CREATE", "class:StockMovement READ",
+                "class:Item READ", "class:Code READ");
+        move(keeper.token(), item, "OUT", 7).expect(201);
+        assertStock(item, "0");
+        get("/objects/" + item + "/history", admin).expect(200);
+    }
+
+    @Test
+    void 재고에_반영한_이력은_제목만_고칠_수_있다() {
+        String item = item(10);
+        JsonNode moved = move(admin, item, "IN", 5).expect(201);
+        updateObject(admin, moved, Map.of("quantity", 6)).expect(409);
+        updateObject(admin, moved, Map.of("item", item(1))).expect(409);
+        updateObject(admin, moved, Map.of("kind", code("STOCK_MOVE", "OUT"))).expect(409);
+        delete("/objects/" + text(moved, "id") + "?version=0", admin).expect(409);
+        updateObject(admin, moved, Map.of("name", "고친 제목", "quantity", 5)).expect(200);
+        assertStock(item, "15");
+    }
+
+    @Test
+    void 동시에_출고해도_재고가_어긋나지_않는다() {
+        String item = item(30);
+        ExecutorService executor = Executors.newFixedThreadPool(8);
+        try {
+            List<Integer> statuses = IntStream.range(0, 40)
+                    .mapToObj(i -> CompletableFuture.supplyAsync(() -> move(admin, item, "OUT", 1).status(), executor))
+                    .toList().stream().map(CompletableFuture::join).toList();
+            assertThat(statuses.stream().filter(status -> status == 201)).hasSize(30);
+            assertThat(statuses.stream().filter(status -> status == 400)).hasSize(10);
+        } finally {
+            executor.shutdownNow();
+        }
+        assertStock(item, "0");
     }
 
     @Test

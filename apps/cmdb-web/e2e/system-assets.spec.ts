@@ -99,6 +99,33 @@ test('엑셀로 내보낸 파일을 다시 가져온다', async ({ page }) => {
   await expect(dialog.getByText(/틀린 곳이 1개/)).toBeVisible()
 })
 
+test('출고를 등록하면 재고가 줄고 재고보다 많으면 막는다', async ({ page }) => {
+  const item = `복사 용지 ${run}`
+  await loginAsAdmin(page)
+  await page.goto('/objects/Item/new')
+  await page.getByLabel(/^아이템명/).fill(item)
+  await page.getByLabel(/^아이템 코드/).fill(`I-${run}`)
+  await choose(page, '단위', '상자')
+  await page.getByLabel(/^재고 수량/).fill('10')
+  await save(page)
+  await expect(page.getByRole('heading', { name: item })).toBeVisible()
+  const itemUrl = page.url()
+
+  await page.goto('/objects/StockMovement/new')
+  await page.getByLabel(/^제목/).fill(`출고 ${run}`)
+  await pick(page, /^아이템/, item)
+  await choose(page, '종류', '출고')
+  await page.getByLabel(/^수량/).fill('11')
+  await page.getByLabel(/^날짜/).fill('2027-01-31')
+  await save(page)
+  await expect(page.getByText('재고가 부족합니다. 지금 재고는 10입니다.')).toBeVisible()
+  await page.getByLabel(/^수량/).fill('4')
+  await save(page)
+  await expect(page.getByRole('heading', { name: `출고 ${run}` })).toBeVisible()
+  await page.goto(itemUrl)
+  await expect(page.getByRole('definition').filter({ hasText: /^6$/ })).toBeVisible()
+})
+
 test('위젯을 더하고 막대로 목록을 연다', async ({ page }) => {
   await loginAsAdmin(page)
   const name = `구입처별 자산 ${run}`

@@ -56,3 +56,4 @@ impdp system@서비스 schemas=cmdb remap_schema=cmdb:cmdb_restore exclude=user 
 
 2026-12-30에 MariaDB 11.8, PostgreSQL 18, Oracle Free, H2에서 위 방법으로 백업해 새 DB에 복원하고, 관리자 로그인과 객체 수가 같은지 확인했습니다.
 PostgreSQL은 객체 10만 건의 백업이 15MB였고 백업에 2초, 복원에 4초 걸렸습니다.
+같은 날 PostgreSQL에서 첨부가 있는 객체 5개를 파일 폴더와 함께 새 위치로 복원하고, 내려받은 파일이 원본과 같은지 확인했습니다.
