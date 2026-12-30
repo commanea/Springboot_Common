@@ -1,0 +1,38 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 테스트 결과
+test-results
+playwright-report
+
+# Claude Code의 개인 설정
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# 비밀 설정
+.env
+.env.*
+!.env.example
