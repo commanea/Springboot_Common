@@ -11,4 +11,15 @@ url="http://localhost:5173"
 if [ -n "${CODESPACE_NAME:-}" ]; then
   url="https://$CODESPACE_NAME-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 fi
+
+# 휴대폰과 같은 주소로 서버까지 닿는지 확인한다. 로그인하지 않은 요청이므로 401이 정상이다.
+if [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${CODESPACE_NAME:-}" ]; then
+  answer="$(curl -s -m 20 -w ' %{http_code}' -X POST -H "X-Github-Token: $GITHUB_TOKEN" -H "Origin: $url" \
+    -H 'X-Requested-With: cmdb-demo' "$url/api/v1/auth/refresh" | tail -c 200)"
+  case "$answer" in
+    *UNAUTHENTICATED*) echo "연결 확인: 정상" ;;
+    *) echo "연결 확인: 실패 ($answer)" ;;
+  esac
+fi
+
 printf '\n주소     %s\nID       admin\n비밀번호 %s\n\n' "$url" "$DEMO_PASSWORD"
