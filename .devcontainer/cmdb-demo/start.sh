@@ -21,16 +21,12 @@ set -a
 . ./secrets.env
 set +a
 
-# Codespace가 정해 준 화면의 주소에서 온 요청만 받는다.
-# Codespaces의 프록시가 Origin을 localhost로 바꾸어 전달하기도 하므로 그 주소도 허용한다.
+# 화면 주소는 Codespace마다 다르고 Codespaces의 프록시가 Origin을 바꾸기도 한다.
+# 화면을 전달하는 Vite가 항상 같은 Origin으로 보내고, 서버는 그것만 받는다. 주소는 Codespace를 만든 본인만 연다.
+export CMDB_PROXY_ORIGIN="http://localhost:5173"
+export CMDB_ALLOWED_ORIGINS="$CMDB_PROXY_ORIGIN"
 if [ -n "${CODESPACE_NAME:-}" ]; then
-  domain="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
-  origins="https://$CODESPACE_NAME-5173.$domain"
-  for local in localhost:5173 localhost; do
-    origins="$origins,http://$local,https://$local"
-  done
-  export CMDB_ALLOWED_ORIGINS="$origins"
-  export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$CODESPACE_NAME-5173.$domain"
+  export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$CODESPACE_NAME-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 fi
 
 is_up() { curl -fs -o /dev/null "$1"; }
