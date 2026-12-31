@@ -5,7 +5,7 @@ import io.github.commanea.cmdbserver.schema.DataType;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
-/** 짧은 글. 앞뒤 공백은 지운다. */
+/** 한 줄 텍스트. 앞뒤 공백은 지운다. */
 @Component
 class TextValueType implements ValueType {
 

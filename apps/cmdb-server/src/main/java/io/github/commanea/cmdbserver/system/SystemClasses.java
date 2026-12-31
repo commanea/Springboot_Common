@@ -13,13 +13,13 @@ final class SystemClasses {
 
     /** 다른 클래스를 가리키지 않아 먼저 만들 수 있는 속성. */
     static final List<AttributeRequest> BASIC_ATTRIBUTES = List.of(
-            text("text", "짧은 글", 200, null),
+            text("text", "한 줄 텍스트", 200, null),
             text("codeText", "코드", 50, "[A-Za-z0-9_]+"),
             text("loginIdText", "로그인 ID", 50, "[a-z0-9][a-z0-9._-]{2,49}"),
             text("emailText", "이메일", 200, "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
             text("phoneText", "전화번호", 30, "[0-9+() -]{7,30}"),
             text("pathText", "화면 경로", 200, "/[A-Za-z0-9/_-]*"),
-            basic("longText", "긴 글", DataType.LONG_TEXT),
+            basic("longText", "여러 줄 텍스트", DataType.LONG_TEXT),
             basic("number", "숫자", DataType.NUMBER),
             basic("yesNo", "예/아니오", DataType.BOOLEAN),
             basic("date", "날짜", DataType.DATE),
@@ -130,12 +130,12 @@ final class SystemClasses {
                 field(ids, "enabled", "사용", "yesNo", true, true)));
     }
 
-    /** 서식 있는 글. */
-    static final AttributeRequest RICH_TEXT = new AttributeRequest("richText", "서식 있는 글", null,
+    /** 서식 있는 텍스트. */
+    static final AttributeRequest RICH_TEXT = new AttributeRequest("richText", "서식 있는 텍스트", null,
             DataType.RICH_TEXT, null, null, 100_000, null, null, null, 0);
 
     /** 댓글처럼 한 문단 정도의 글. */
-    static final AttributeRequest PARAGRAPH = text("paragraph", "한 문단 글", 1000, null);
+    static final AttributeRequest PARAGRAPH = text("paragraph", "설명 텍스트", 1000, null);
 
     /**
      * 게시판 클래스를 만든다.

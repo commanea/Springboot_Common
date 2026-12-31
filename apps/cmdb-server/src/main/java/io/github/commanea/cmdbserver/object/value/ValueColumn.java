@@ -2,9 +2,9 @@ package io.github.commanea.cmdbserver.object.value;
 
 /** 값을 저장하는 열. 검색과 정렬에서 어느 열을 쓸지 정한다. */
 public enum ValueColumn {
-    /** 짧은 글. */
+    /** 한 줄 텍스트. */
     TEXT,
-    /** 긴 글. */
+    /** 여러 줄 텍스트. */
     LONG,
     /** 숫자. */
     NUMBER,

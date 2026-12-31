@@ -6,7 +6,7 @@ import type { RichTextEditorProps } from './rich-text-editor'
 const LazyEditor = lazy(() => import('./rich-text-editor'))
 const LazyView = lazy(() => import('./rich-text-view'))
 
-/** 서식 있는 글의 입력란. */
+/** 서식 있는 텍스트의 입력란. */
 export function RichTextEditor(props: RichTextEditorProps) {
   return (
     <Suspense fallback={<Skeleton className="h-60 w-full" />}>
@@ -15,7 +15,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
   )
 }
 
-/** 서식 있는 글. */
+/** 서식 있는 텍스트. */
 export function RichText({ html }: { html: string }) {
   return (
     <Suspense fallback={<Skeleton className="h-24 w-full" />}>

@@ -5,7 +5,7 @@ import io.github.commanea.cmdbserver.schema.DataType;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
-/** 긴 글. 저장한 그대로 돌려주므로 화면은 HTML로 해석하지 않아야 한다. */
+/** 여러 줄 텍스트. 저장한 그대로 돌려주므로 화면은 HTML로 해석하지 않아야 한다. */
 @Component
 class LongTextValueType implements ValueType {
 

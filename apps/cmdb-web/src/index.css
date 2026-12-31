@@ -108,7 +108,7 @@
   font-family: inherit;
 }
 
-/* 서식 있는 글. 편집할 때와 읽을 때 모양이 같다. */
+/* 서식 있는 텍스트. 편집할 때와 읽을 때 모양이 같다. */
 @layer components {
   .rich-text {
     white-space: pre-wrap;

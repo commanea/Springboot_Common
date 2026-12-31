@@ -2,9 +2,9 @@ import type { Action, AuditEvent, ClassField, DataType } from './types'
 
 /** 자료형의 이름. */
 export const DATA_TYPE_LABELS: Record<DataType, string> = {
-  TEXT: '짧은 글',
-  LONG_TEXT: '긴 글',
-  RICH_TEXT: '서식 있는 글',
+  TEXT: '한 줄 텍스트',
+  LONG_TEXT: '여러 줄 텍스트',
+  RICH_TEXT: '서식 있는 텍스트',
   NUMBER: '숫자',
   BOOLEAN: '예/아니오',
   DATE: '날짜',
@@ -66,7 +66,7 @@ export function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`
 }
 
-/** 입력할 때 알아야 할 제약을 짧은 글로 만든다. */
+/** 입력할 때 알아야 할 제약을 짧은 문구로 만든다. */
 export function describeConstraints(field: ClassField) {
   const parts: string[] = []
   if (field.minValue !== null) parts.push(`${formatNumber(field.minValue)} 이상`)
