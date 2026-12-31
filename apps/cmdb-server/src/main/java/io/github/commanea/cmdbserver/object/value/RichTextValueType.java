@@ -8,7 +8,7 @@ import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
-/** 서식 있는 글. 허용한 태그만 남긴 HTML과, 검색에 쓸 앞부분의 글자를 함께 저장한다. */
+/** 서식 있는 텍스트. 허용한 태그만 남긴 HTML과, 검색에 쓸 앞부분의 글자를 함께 저장한다. */
 @Component
 class RichTextValueType implements ValueType {
 

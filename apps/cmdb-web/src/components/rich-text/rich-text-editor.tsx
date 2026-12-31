@@ -36,7 +36,7 @@ export interface RichTextEditorProps {
   describedBy?: string
 }
 
-/** 서식 있는 글의 입력란. */
+/** 서식 있는 텍스트의 입력란. */
 export default function RichTextEditor({ id, label, value, onChange, invalid, required, describedBy }: RichTextEditorProps) {
   const latest = useRef(onChange)
   const shown = useRef(value)

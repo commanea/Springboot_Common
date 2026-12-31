@@ -4,9 +4,9 @@
 
 | 자료형 | 저장 | 제약 |
 | --- | --- | --- |
-| `TEXT` | 문자 | `maxLength`(1~1000, 기본 200), `pattern`(정규식 전체 일치) |
-| `LONG_TEXT` | 긴 글 | `maxLength`(1~100000, 기본 10000) |
-| `RICH_TEXT` | 서식 있는 글 | `maxLength`(1~100000, 기본 10000). 허용한 태그만 저장 ([3단계 명세](03-board.md)) |
+| `TEXT` | 한 줄 텍스트 | `maxLength`(1~1000, 기본 200), `pattern`(정규식 전체 일치) |
+| `LONG_TEXT` | 여러 줄 텍스트 | `maxLength`(1~100000, 기본 10000) |
+| `RICH_TEXT` | 서식 있는 텍스트 | `maxLength`(1~100000, 기본 10000). 허용한 태그만 저장 ([3단계 명세](03-board.md)) |
 | `NUMBER` | 숫자 | `minValue`, `maxValue`. 정수부 15자리, 소수부 5자리, 유효 숫자 15자리 |
 | `BOOLEAN` | 예/아니오 | |
 | `DATE` | 날짜 | `yyyy-MM-dd` |

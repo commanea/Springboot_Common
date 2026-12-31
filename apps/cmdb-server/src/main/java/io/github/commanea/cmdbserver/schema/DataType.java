@@ -2,11 +2,11 @@ package io.github.commanea.cmdbserver.schema;
 
 /** 속성의 자료형. */
 public enum DataType {
-    /** 짧은 글. */
+    /** 한 줄 텍스트. */
     TEXT,
-    /** 긴 글. */
+    /** 여러 줄 텍스트. */
     LONG_TEXT,
-    /** 서식 있는 글. */
+    /** 서식 있는 텍스트. */
     RICH_TEXT,
     /** 숫자. */
     NUMBER,

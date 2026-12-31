@@ -6,8 +6,8 @@ import java.time.Instant;
 /**
  * DB에 저장할 값 하나. 자료형에 맞는 열에만 값이 있다.
  *
- * @param textValue   짧은 글과 예/아니오. 서식 있는 글이면 검색에 쓸 앞부분
- * @param longValue   긴 글과 서식 있는 글
+ * @param textValue   한 줄 텍스트와 예/아니오. 서식 있는 텍스트이면 검색에 쓸 앞부분
+ * @param longValue   여러 줄 텍스트와 서식 있는 텍스트
  * @param numberValue 숫자
  * @param timeValue   날짜와 일시
  * @param refObjectId 가리키는 객체의 ID

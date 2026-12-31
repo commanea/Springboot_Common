@@ -257,13 +257,13 @@ public class ClassService {
 
     private static void checkRules(ClassField field, String path) {
         if (field.title() && (field.dataType() != DataType.TEXT || !field.required() || field.multiple())) {
-            throw ApiException.invalid(path, "대표 항목은 짧은 글 속성의 필수 단일 값이어야 합니다.");
+            throw ApiException.invalid(path, "대표 항목은 한 줄 텍스트 속성의 필수 단일 값이어야 합니다.");
         }
         if (field.unique() && (!field.dataType().supportsUnique() || field.multiple())) {
-            throw ApiException.invalid(path, "중복 금지는 짧은 글, 숫자, 날짜, 일시의 단일 값에만 쓸 수 있습니다.");
+            throw ApiException.invalid(path, "중복 금지는 한 줄 텍스트, 숫자, 날짜, 일시의 단일 값에만 쓸 수 있습니다.");
         }
         if (field.searchable() && !field.dataType().supportsSearch()) {
-            throw ApiException.invalid(path, "검색은 짧은 글과 서식 있는 글 속성에만 쓸 수 있습니다.");
+            throw ApiException.invalid(path, "검색은 한 줄 텍스트와 서식 있는 텍스트 속성에만 쓸 수 있습니다.");
         }
         if (field.restricted() && (field.title() || field.required())) {
             throw ApiException.invalid(path, "대표 항목과 필수 항목은 제한할 수 없습니다. 권한이 없는 사람이 등록하지 못하게 됩니다.");

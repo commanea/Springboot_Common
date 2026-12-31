@@ -60,7 +60,7 @@ test('상속하는 클래스를 만들면 메뉴에 나타난다', async ({ page
   await page.getByLabel('항목 코드').fill('name')
   await page.getByRole('button', { name: '자산명 속성' }).click()
   await page.getByRole('dialog').getByLabel('검색').fill('text')
-  await page.getByRole('dialog').getByRole('button', { name: /^짧은 글/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^한 줄 텍스트/ }).click()
   await addField(page, 'price', '구매가', `가격 ${run}`, 2)
   await addField(page, 'owner', '담당 부서', '부서', 3)
   await page.getByRole('button', { name: '저장' }).click()

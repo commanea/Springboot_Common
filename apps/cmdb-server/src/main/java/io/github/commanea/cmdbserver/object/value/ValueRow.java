@@ -9,8 +9,8 @@ import java.time.Instant;
  * @param objectId     객체 ID
  * @param fieldId      항목 ID
  * @param seq          여러 값의 순서
- * @param textValue    짧은 글과 예/아니오
- * @param longValue    긴 글
+ * @param textValue    한 줄 텍스트와 예/아니오
+ * @param longValue    여러 줄 텍스트
  * @param numberValue  숫자
  * @param timeValue    날짜와 일시
  * @param refObjectId  가리키는 객체의 ID
