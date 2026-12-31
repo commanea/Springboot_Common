@@ -34,11 +34,6 @@ class TwoFactorApiTests extends ApiTestSupport {
         updateObject(admin, get("/objects/" + user.id(), admin).expect(200), Map.of("email", email)).expect(200);
     }
 
-    /** 다음 구간의 코드를 만든다. 같은 코드는 두 번 쓸 수 없으므로 켤 때와 로그인할 때 다른 구간을 쓴다. */
-    private static String code(byte[] secret, int offset) {
-        return Totp.code(secret, Instant.now().getEpochSecond() / 30 + offset);
-    }
-
     private static byte[] decode(String base32) {
         java.math.BigInteger bits = java.math.BigInteger.ZERO;
         for (char c : base32.toCharArray()) {
@@ -51,15 +46,25 @@ class TwoFactorApiTests extends ApiTestSupport {
         return result;
     }
 
-    private record Enabled(byte[] secret, List<String> recoveryCodes) {
+    /** 켤 때 쓴 구간을 기억해, 시험하는 동안 30초 구간이 바뀌어도 같은 코드를 만든다. */
+    private record Enabled(byte[] secret, long step, List<String> recoveryCodes) {
+
+        private String usedCode() {
+            return Totp.code(secret, step);
+        }
+
+        private String nextCode() {
+            return Totp.code(secret, step + 1);
+        }
     }
 
     private Enabled enable() {
         JsonNode setup = post("/me/two-factor", user.token(), Map.of("password", PASSWORD)).expect(200);
         assertThat(setup.get("uri").stringValue()).startsWith("otpauth://totp/CMDB%3A" + user.loginId());
         byte[] secret = decode(setup.get("secret").stringValue());
-        JsonNode codes = post("/me/two-factor/confirm", user.token(), Map.of("code", code(secret, -1))).expect(200);
-        return new Enabled(secret,
+        long step = Instant.now().getEpochSecond() / 30;
+        JsonNode codes = post("/me/two-factor/confirm", user.token(), Map.of("code", Totp.code(secret, step))).expect(200);
+        return new Enabled(secret, step,
                 codes.get("recoveryCodes").valueStream().map(JsonNode::stringValue).toList());
     }
 
@@ -86,10 +91,10 @@ class TwoFactorApiTests extends ApiTestSupport {
         JsonNode login = login(user.loginId(), PASSWORD).expect(200);
         assertThat(login.path("accessToken").isString()).isFalse();
         assertThat(complete(login, "000000").status()).isEqualTo(401);
-        assertThat(complete(login, code(enabled.secret(), -1)).status()).as("이미 쓴 코드").isEqualTo(401);
-        String token = token(complete(login, code(enabled.secret(), 0)));
+        assertThat(complete(login, enabled.usedCode()).status()).as("이미 쓴 코드").isEqualTo(401);
+        String token = token(complete(login, enabled.nextCode()));
         assertThat(get("/me/two-factor", token).expect(200).get("enabled").booleanValue()).isTrue();
-        assertThat(complete(login, code(enabled.secret(), 1)).status()).as("이미 쓴 토큰").isEqualTo(401);
+        assertThat(complete(login, enabled.recoveryCodes().get(0)).status()).as("이미 쓴 토큰").isEqualTo(401);
     }
 
     @Test
