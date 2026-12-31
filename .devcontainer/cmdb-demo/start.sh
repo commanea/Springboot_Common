@@ -22,9 +22,14 @@ set -a
 set +a
 
 # Codespace가 정해 준 화면의 주소에서 온 요청만 받는다.
+# Codespaces의 프록시가 Origin을 localhost로 바꾸어 전달하기도 하므로 그 주소도 허용한다.
 if [ -n "${CODESPACE_NAME:-}" ]; then
   domain="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
-  export CMDB_ALLOWED_ORIGINS="https://$CODESPACE_NAME-5173.$domain"
+  origins="https://$CODESPACE_NAME-5173.$domain"
+  for local in localhost:5173 localhost; do
+    origins="$origins,http://$local,https://$local"
+  done
+  export CMDB_ALLOWED_ORIGINS="$origins"
   export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$CODESPACE_NAME-5173.$domain"
 fi
 
