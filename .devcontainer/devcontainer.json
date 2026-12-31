@@ -1,0 +1,17 @@
+{
+  // 브라우저에서 CMDB 솔루션을 바로 써 보는 GitHub Codespaces 설정. 자세한 것은 cmdb-demo/README.md
+  "name": "CMDB 체험",
+  "image": "mcr.microsoft.com/devcontainers/java:17",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+  },
+  "hostRequirements": { "cpus": 2 },
+  "updateContentCommand": "bash .devcontainer/cmdb-demo/build.sh",
+  "postStartCommand": "bash .devcontainer/cmdb-demo/start.sh",
+  "postAttachCommand": "bash .devcontainer/cmdb-demo/info.sh",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "CMDB 화면", "onAutoForward": "notify" },
+    "8090": { "label": "CMDB 서버", "onAutoForward": "ignore" }
+  }
+}
