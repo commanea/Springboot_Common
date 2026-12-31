@@ -36,6 +36,8 @@ pom.xml     모든 프로젝트를 한꺼번에 빌드하는 설정
 | [cmdb-server](apps/cmdb-server/README.md) | CMDB 솔루션의 서버 (포트 8090) | `./mvnw spring-boot:run` |
 | [cmdb-web](apps/cmdb-web/README.md) | CMDB 솔루션의 화면 (포트 5173, npm으로 빌드) | `npm install && npm run dev` |
 
+CMDB 솔루션은 설치하지 않고 [브라우저에서 써 볼 수 있습니다](.devcontainer/cmdb-demo/README.md).
+
 ## 프로젝트 하나만 내려받기
 
 `apps` 아래의 폴더는 각각 독립되어 있어 하나만 받아도 빌드, 실행, Claude Code 설정이 모두 동작합니다.
