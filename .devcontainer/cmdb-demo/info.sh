@@ -18,7 +18,10 @@ if [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${CODESPACE_NAME:-}" ]; then
     -H 'X-Requested-With: cmdb-demo' "$url/api/v1/auth/refresh" | tail -c 200)"
   case "$answer" in
     *UNAUTHENTICATED*) echo "연결 확인: 정상" ;;
-    *) echo "연결 확인: 실패 ($answer)" ;;
+    *)
+      inside="$(curl -s -m 10 -w ' %{http_code}' http://localhost:5173/api/v1/auth/options | tail -c 200)"
+      echo "연결 확인: 실패 (밖: $answer / 안: $inside)"
+      ;;
   esac
 fi
 
