@@ -127,6 +127,10 @@ class SystemInitializer implements ApplicationRunner {
             addAlertFields();
             setupMapper.insert(5, clock.instant());
         }
+        if (!applied.contains(6)) {
+            renameClassMenu();
+            setupMapper.insert(6, clock.instant());
+        }
     }
 
     /** 공통 코드, 접속 세션, 감사 기록 화면의 메뉴를 더한다. 앞 단계의 코드 메뉴는 합쳐진 화면으로 바꾼다. */
@@ -178,6 +182,12 @@ class SystemInitializer implements ApplicationRunner {
         classService.update(definition.code(), new ClassRequest(definition.code(), definition.name(),
                 definition.description(), definition.icon(), null, false, definition.sortOrder(),
                 definition.readAudited(), fields, definition.version()));
+    }
+
+    /** 앞 버전에서 만든 "클래스" 메뉴의 이름을 바꾼다. 관리자가 직접 바꾼 이름은 그대로 둔다. */
+    private void renameClassMenu() {
+        findMenu("/classes").filter(menu -> menu.name().equals("클래스"))
+                .ifPresent(menu -> updateMenu(menu, Map.of("name", "개체유형")));
     }
 
     private static FieldRequest keep(ClassField field) {
@@ -252,7 +262,7 @@ class SystemInitializer implements ApplicationRunner {
         menu("코드", "/objects/Code", "tag", "class:Code", 50, system);
         menu("메뉴", "/objects/Menu", "menu", "class:Menu", 60, system);
         String schema = menu("데이터 모델", null, "database", null, 80, null);
-        menu("클래스", "/classes", "boxes", "schema", 10, schema);
+        menu("개체유형", "/classes", "boxes", "schema", 10, schema);
         menu("속성", "/attributes", "sliders", "schema", 20, schema);
     }
 

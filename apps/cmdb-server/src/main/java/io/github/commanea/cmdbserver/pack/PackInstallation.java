@@ -156,7 +156,7 @@ final class PackInstallation {
         for (PackField field : item.fields()) {
             ensureAttribute(field.attribute());
             if (!attributeIds.get(field.attribute()).equals(existing.get(field.code()))) {
-                throw ApiException.conflict("항목이 다른 클래스가 이미 있습니다: " + item.code() + "." + field.code());
+                throw ApiException.conflict("항목이 다른 개체유형이 이미 있습니다: " + item.code() + "." + field.code());
             }
         }
     }

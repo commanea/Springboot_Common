@@ -46,7 +46,7 @@ export function AttributesPage() {
 
   return (
     <>
-      <PageHeader title="속성" description="값의 자료형과 제약입니다. 클래스에서 이름을 붙여 여러 번 쓸 수 있습니다.">
+      <PageHeader title="속성" description="값의 자료형과 제약입니다. 개체유형에서 이름을 붙여 여러 번 쓸 수 있습니다.">
         {can('schema', 'CREATE') && (
           <Button onClick={() => setEditing('new')}>
             <Plus />

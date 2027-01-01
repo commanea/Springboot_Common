@@ -90,8 +90,10 @@ final class ExcelImport {
                 fields.put(cell.getColumnIndex(), byHeader.get(title));
             } else if (List.of(ExcelColumns.ID, ExcelColumns.VERSION, ExcelColumns.CLASS).contains(title)) {
                 special.put(cell.getColumnIndex(), title);
+            } else if (title.equals(ExcelColumns.OLD_CLASS) && !special.containsValue(ExcelColumns.CLASS)) {
+                special.put(cell.getColumnIndex(), ExcelColumns.CLASS);
             } else {
-                throw ApiException.invalid("file", "클래스에 없는 열입니다: " + title);
+                throw ApiException.invalid("file", "개체유형에 없는 열입니다: " + title);
             }
         }
         if (fields.isEmpty()) {
@@ -154,7 +156,7 @@ final class ExcelImport {
         List<CiClass> found = Stream.concat(Stream.of(ciClass), catalog.withDescendants(ciClass).stream()).distinct()
                 .filter(item -> item.name().equals(name) || item.code().equals(name)).toList();
         if (found.size() != 1) {
-            throw ApiException.invalid(ExcelColumns.CLASS, "클래스를 찾을 수 없습니다: " + name);
+            throw ApiException.invalid(ExcelColumns.CLASS, "개체유형을 찾을 수 없습니다: " + name);
         }
         return found.get(0).code();
     }

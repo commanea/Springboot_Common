@@ -31,7 +31,7 @@ export function ObjectDetailPage() {
 
   const data = object.data
   const ciClass = classes.data.find((item) => item.definition.code === data.classCode)
-  if (!ciClass) return <EmptyState title="볼 수 없는 클래스입니다">조회 권한이 없습니다.</EmptyState>
+  if (!ciClass) return <EmptyState title="볼 수 없는 개체유형입니다">조회 권한이 없습니다.</EmptyState>
   const { definition, fields } = ciClass
   const isRole = data.classCode === 'Role'
   const isUser = data.classCode === 'User'

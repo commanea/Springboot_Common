@@ -131,7 +131,7 @@ test('위젯을 더하고 막대로 목록을 연다', async ({ page }) => {
   const name = `구입처별 자산 ${run}`
   await page.getByRole('button', { name: '위젯 추가' }).click()
   await page.getByLabel('이름', { exact: true }).fill(name)
-  await choose(page, '대상 클래스', '자산')
+  await choose(page, '대상 개체유형', '자산')
   await choose(page, '모양', '막대')
   await choose(page, '나눌 항목', '구입처')
   await choose(page, '계산할 값', '구입가 합계')

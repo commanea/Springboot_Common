@@ -51,7 +51,7 @@ test('속성을 만들고 잘못된 입력은 항목 옆에 알린다', async ({
   await expect(page.getByRole('row', { name: `가격 ${run}` }).getByText('0 이상')).toBeVisible()
 })
 
-test('상속하는 클래스를 만들면 메뉴에 나타난다', async ({ page }) => {
+test('상속하는 개체유형을 만들면 메뉴에 나타난다', async ({ page }) => {
   await loginAsAdmin(page)
   await page.goto('/classes/new')
   await page.getByLabel('이름', { exact: true }).fill(asset.name)
@@ -64,12 +64,12 @@ test('상속하는 클래스를 만들면 메뉴에 나타난다', async ({ page
   await addField(page, 'price', '구매가', `가격 ${run}`, 2)
   await addField(page, 'owner', '담당 부서', '부서', 3)
   await page.getByRole('button', { name: '저장' }).click()
-  await expect(page.getByRole('heading', { name: `${asset.name} 클래스` })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `${asset.name} 개체유형` })).toBeVisible()
 
   await page.goto('/classes/new')
   await page.getByLabel('이름', { exact: true }).fill(laptop.name)
   await page.getByLabel('코드', { exact: true }).fill(laptop.code)
-  await choose(page, '상위 클래스', asset.name)
+  await choose(page, '상위 개체유형', asset.name)
   await addField(page, 'manual', '설명서', '파일', 1)
   await page.getByLabel('설명서 여러 값').click()
   await page.getByRole('button', { name: '저장' }).click()

@@ -32,7 +32,7 @@ export function ObjectFormPage() {
   if (classes.isPending || (id && object.isPending)) return <Loading />
   const ciClass = classes.data.find((item) => item.definition.code === (object.data?.classCode ?? classCode))
   if (!ciClass || !canClass(ciClass.definition, id ? 'UPDATE' : 'CREATE')) {
-    return <EmptyState title="권한이 없습니다">클래스가 없거나 {id ? '수정' : '등록'} 권한이 없습니다.</EmptyState>
+    return <EmptyState title="권한이 없습니다">개체유형이 없거나 {id ? '수정' : '등록'} 권한이 없습니다.</EmptyState>
   }
   return <ObjectForm key={object.data?.version ?? 'new'} ciClass={ciClass} object={object.data} />
 }

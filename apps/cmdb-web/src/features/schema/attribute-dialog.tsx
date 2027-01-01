@@ -117,10 +117,10 @@ export function AttributeDialog({ attribute, onClose }: { attribute?: Attribute;
             {form.dataType === 'CLASS' &&
               row(
                 'refClassCode',
-                '대상 클래스',
+                '대상 개체유형',
                 <Select value={form.refClassCode} onValueChange={set('refClassCode')} disabled={!!attribute}>
                   <SelectTrigger id="attribute-refClassCode">
-                    <SelectValue placeholder="클래스 고르기" />
+                    <SelectValue placeholder="개체유형 고르기" />
                   </SelectTrigger>
                   <SelectContent>
                     {classes.map(({ definition }) => (
@@ -157,7 +157,7 @@ export function AttributeDialog({ attribute, onClose }: { attribute?: Attribute;
                   </Button>
                 }
                 title={`${attribute.name} 속성을 삭제할까요?`}
-                description="클래스에서 쓰는 속성은 삭제할 수 없습니다."
+                description="개체유형에서 쓰는 속성은 삭제할 수 없습니다."
                 actionLabel="삭제"
                 destructive
                 onConfirm={async () => {

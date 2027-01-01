@@ -6,7 +6,7 @@ description: Use when adding or changing any screen, component, or API call in c
 # CMDB 화면 만들기
 
 1. `cmdb-server`의 `docs/specs`에서 기능의 규칙과 API를 확인한다. 응답 형식은 `src/lib/types.ts`에 먼저 적는다.
-2. 새 화면이 정말 필요한지 확인한다. 클래스와 객체로 되는 일은 `features/objects`의 공통 화면이 이미 한다. 클래스마다 다른 기능은 상세 화면의 탭으로 더한다.
+2. 새 화면이 정말 필요한지 확인한다. 개체유형과 객체로 되는 일은 `features/objects`의 공통 화면이 이미 한다. 개체유형마다 다른 기능은 상세 화면의 탭으로 더한다.
 3. 화면을 `src/features/<기능>`에 만들고 `src/app.tsx`에 경로를 더한다.
 4. `e2e`에 실제 서버로 확인하는 테스트를 더하고 `npm run check`와 `npm run e2e`를 통과시킨다.
 

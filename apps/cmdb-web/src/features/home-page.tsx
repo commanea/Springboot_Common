@@ -35,18 +35,18 @@ export function HomePage() {
         <EmptyState title="아직 업무 데이터가 없습니다">
           {can('schema', 'CREATE') ? (
             <>
-              <p>자산관리나 아이템관리 구성을 설치하거나, 관리할 대상을 클래스로 직접 만드세요.</p>
+              <p>자산관리나 아이템관리 구성을 설치하거나, 관리할 대상을 개체유형으로 직접 만드세요.</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button asChild>
                   <Link to="/packs">기본 구성 설치</Link>
                 </Button>
                 <Button asChild variant="outline">
-                  <Link to="/classes/new">클래스 만들기</Link>
+                  <Link to="/classes/new">개체유형 만들기</Link>
                 </Button>
               </div>
             </>
           ) : (
-            '관리자에게 클래스 조회 권한을 요청하세요.'
+            '관리자에게 개체유형 조회 권한을 요청하세요.'
           )}
         </EmptyState>
       ) : (

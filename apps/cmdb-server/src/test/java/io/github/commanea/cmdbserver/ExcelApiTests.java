@@ -243,12 +243,13 @@ class ExcelApiTests extends ApiTestSupport {
     @Test
     void 클래스_열로_하위_클래스를_등록한다() throws Exception {
         String child = createClass(admin, className);
-        byte[] content = sheet(List.of(List.of("클래스", "name"), List.of(child, "child"), List.of("없음", "x")));
+        byte[] content = sheet(List.of(List.of("개체유형", "name"), List.of(child, "child"), List.of("없음", "x")));
         assertThat(load(admin, content, "").expect(200).get("errors").get(0).get("column").stringValue())
-                .isEqualTo("클래스");
+                .isEqualTo("개체유형");
+        // 이름을 바꾸기 전에 내보낸 파일의 제목도 받는다.
         byte[] good = sheet(List.of(List.of("클래스", "name"), List.of(child, "child")));
         assertCounts(load(admin, good, "").expect(200), true, 1, 0, 0);
         assertThat(find("child").get(0).get("classCode").stringValue()).isEqualTo(child);
-        assertThat(read(export(admin, "")).get(0)).startsWith("ID", "버전", "클래스");
+        assertThat(read(export(admin, "")).get(0)).startsWith("ID", "버전", "개체유형");
     }
 }

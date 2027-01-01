@@ -34,7 +34,7 @@ export function ObjectListPage() {
   if (classes.isPending) return <Loading />
   if (classes.isError) return <ErrorState error={classes.error} onRetry={classes.refetch} />
   const ciClass = classes.data.find((item) => item.definition.code === classCode)
-  if (!ciClass) return <EmptyState title="볼 수 없는 클래스입니다">클래스가 없거나 조회 권한이 없습니다.</EmptyState>
+  if (!ciClass) return <EmptyState title="볼 수 없는 개체유형입니다">개체유형이 없거나 조회 권한이 없습니다.</EmptyState>
   return <ObjectPage key={classCode} ciClass={ciClass} family={withDescendants(classes.data, classCode)} />
 }
 
@@ -128,7 +128,7 @@ function ObjectList({ ciClass: { definition, fields }, family, canCreate }: Obje
                 <SortHead code="name" sort={sort} onSort={(value) => change('sort', [value])}>
                   {title?.name}
                 </SortHead>
-                {family.length > 1 && <TableHead>클래스</TableHead>}
+                {family.length > 1 && <TableHead>개체유형</TableHead>}
                 {columns.map((field) =>
                   isSortable(field) ? (
                     <SortHead key={field.id} code={field.code} sort={sort} onSort={(value) => change('sort', [value])}>

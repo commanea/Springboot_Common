@@ -21,12 +21,12 @@ export function ClassesPage() {
   const { can } = usePermissions()
   return (
     <>
-      <PageHeader title="클래스" description="속성을 골라 이름을 붙인 묶음입니다. 클래스를 만들면 등록, 검색, 이력 화면이 함께 생깁니다.">
+      <PageHeader title="개체유형" description="속성을 골라 이름을 붙인 묶음입니다. 개체유형을 만들면 등록, 검색, 이력 화면이 함께 생깁니다.">
         {can('schema', 'CREATE') && (
           <Button asChild>
             <Link to="/classes/new">
               <Plus />
-              클래스 만들기
+              개체유형 만들기
             </Link>
           </Button>
         )}

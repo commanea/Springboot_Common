@@ -25,7 +25,7 @@ export function ReferencesPanel({ objectId }: { objectId: string }) {
         <TableHeader>
           <TableRow>
             <TableHead>이름</TableHead>
-            <TableHead>클래스</TableHead>
+            <TableHead>개체유형</TableHead>
             <TableHead>연결한 항목</TableHead>
           </TableRow>
         </TableHeader>

@@ -196,7 +196,7 @@ final class SystemClasses {
     static ClassRequest widget(Map<String, String> ids) {
         return ciClass("Widget", "대시보드 위젯", "layout-dashboard", 100, List.of(
                 title(ids, "name", "위젯명", false),
-                field(ids, "target", "대상 클래스", "codeText", true, true),
+                field(ids, "target", "대상 개체유형", "codeText", true, true),
                 field(ids, "view", "모양", "widgetView", true, true),
                 field(ids, "groupField", "나눌 항목", "codeText", false, true),
                 field(ids, "sumField", "합계 항목", "codeText", false, true),

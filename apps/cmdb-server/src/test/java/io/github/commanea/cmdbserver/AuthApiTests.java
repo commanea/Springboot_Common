@@ -138,7 +138,7 @@ class AuthApiTests extends ApiTestSupport {
     void 메뉴는_권한이_있는_것만_보인다() {
         String admin = adminToken();
         assertThat(get("/me/menus", admin).expect(200).findValuesAsString("name"))
-                .contains("시스템 관리", "사용자", "클래스");
+                .contains("시스템 관리", "사용자", "개체유형");
         TestUser user = createUser(admin, "class:Department READ");
         assertThat(get("/me/menus", user.token()).expect(200).findValuesAsString("name"))
                 .containsExactlyInAnyOrder("게시판", "시스템 관리", "부서");

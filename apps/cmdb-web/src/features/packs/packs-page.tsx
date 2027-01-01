@@ -19,7 +19,7 @@ export function PacksPage() {
   if (packs.isError) return <ErrorState error={packs.error} onRetry={packs.refetch} />
   return (
     <>
-      <PageHeader title="기본 구성" description="업무에 필요한 클래스, 공통 코드, 위젯을 한 번에 만듭니다. 설치한 뒤에는 자유롭게 고칠 수 있습니다." />
+      <PageHeader title="기본 구성" description="업무에 필요한 개체유형, 공통 코드, 위젯을 한 번에 만듭니다. 설치한 뒤에는 자유롭게 고칠 수 있습니다." />
       {packs.data.length === 0 && <EmptyState title="설치할 수 있는 구성이 없습니다" />}
       <ul className="grid gap-4 lg:grid-cols-2">
         {packs.data.map((pack) => (
@@ -29,7 +29,7 @@ export function PacksPage() {
               {pack.name}
             </h2>
             <p className="mt-1.5 text-muted-foreground">{pack.description}</p>
-            <ul aria-label="만드는 클래스" className="mt-3 mb-4 flex flex-wrap gap-1.5">
+            <ul aria-label="만드는 개체유형" className="mt-3 mb-4 flex flex-wrap gap-1.5">
               {pack.classes.map((name) => (
                 <li key={name}>
                   <Badge variant="secondary">{name}</Badge>
@@ -47,7 +47,7 @@ export function PacksPage() {
                   <ConfirmDialog
                     trigger={<Button>설치</Button>}
                     title={`${pack.name} 구성을 설치할까요?`}
-                    description="클래스와 메뉴, 첫 화면의 위젯이 추가됩니다. 저장한 데이터는 바뀌지 않습니다."
+                    description="개체유형과 메뉴, 첫 화면의 위젯이 추가됩니다. 저장한 데이터는 바뀌지 않습니다."
                     actionLabel="설치"
                     onConfirm={async () => {
                       await api.post(`/packs/${pack.code}/install`)

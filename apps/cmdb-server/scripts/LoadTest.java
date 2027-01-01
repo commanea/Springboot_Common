@@ -174,7 +174,7 @@ public final class LoadTest {
         HttpResponse<String> response = call("POST", "/classes", "{\"code\":\"LoadTest\",\"name\":\"부하 시험\","
                 + "\"abstractClass\":false,\"sortOrder\":999,\"version\":0,\"fields\":[" + fields + "]}");
         if (response.statusCode() != 201) {
-            throw new IllegalStateException("클래스를 만들지 못했습니다: " + response.body());
+            throw new IllegalStateException("개체유형을 만들지 못했습니다: " + response.body());
         }
     }
 

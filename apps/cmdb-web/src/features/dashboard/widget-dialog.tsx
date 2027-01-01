@@ -27,7 +27,7 @@ export function WidgetDialog({ id, onClose }: { id?: string; onClose: () => void
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{id ? '위젯 수정' : '위젯 추가'}</DialogTitle>
-          <DialogDescription>첫 화면에 보입니다. 클래스를 볼 수 없는 사람에게는 보이지 않습니다.</DialogDescription>
+          <DialogDescription>첫 화면에 보입니다. 개체유형을 볼 수 없는 사람에게는 보이지 않습니다.</DialogDescription>
         </DialogHeader>
         {id && widget.isPending ? (
           <Loading rows={3} />
@@ -130,12 +130,12 @@ function WidgetForm({ widget, onClose }: { widget?: CiObject; onClose: () => voi
       </div>
       {select(
         'target',
-        '대상 클래스',
+        '대상 개체유형',
         classes.map(({ definition }) => [definition.code, definition.name]),
         (target) => set({ target, groupField: NONE, sumField: NONE, watchField: NONE, limitField: NONE }),
       )}
       {select('view', '모양', Object.entries(VIEWS), (view) => set({ view, watchField: NONE, limitField: NONE }))}
-      {form.view === 'BAR' && select('groupField', '나눌 항목', [[NONE, '하위 클래스'], ...options(['TEXT', 'BOOLEAN', 'CODE', 'CLASS'])])}
+      {form.view === 'BAR' && select('groupField', '나눌 항목', [[NONE, '하위 개체유형'], ...options(['TEXT', 'BOOLEAN', 'CODE', 'CLASS'])])}
       {isAlert && select('watchField', '살필 항목', [[NONE, '고르기'], ...options(form.view === 'DUE' ? ['DATE', 'DATETIME'] : ['NUMBER'])])}
       {form.view === 'SHORTAGE' && select('limitField', '기준 항목', [[NONE, '고르기'], ...options(['NUMBER'])])}
       {form.view === 'DUE' && (

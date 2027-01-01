@@ -11,7 +11,7 @@ export const DATA_TYPE_LABELS: Record<DataType, string> = {
   DATETIME: '일시',
   FILE: '파일',
   CODE: '공통 코드',
-  CLASS: '클래스',
+  CLASS: '개체유형',
 }
 
 /** 동작의 이름. */

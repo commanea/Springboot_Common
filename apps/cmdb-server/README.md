@@ -1,6 +1,6 @@
 # cmdb-server
 
-속성, 클래스, 객체로 업무 데이터를 관리하는 CMDB 솔루션의 서버입니다. 화면은 `cmdb-web` 프로젝트입니다.
+속성, 개체유형, 객체로 업무 데이터를 관리하는 CMDB 솔루션의 서버입니다. 화면은 `cmdb-web` 프로젝트입니다.
 전체 계획은 [docs/plan.md](docs/plan.md), 규칙과 API는 [docs/specs](docs/specs)에 있습니다.
 
 ## 실행

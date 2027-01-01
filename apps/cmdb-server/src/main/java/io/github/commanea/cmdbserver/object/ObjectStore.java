@@ -158,7 +158,7 @@ public class ObjectStore {
         ClassCatalog catalog = catalogLoader.load();
         CiClass ciClass = catalog.require(classCode);
         if (ciClass.abstractClass()) {
-            throw ApiException.conflict("추상 클래스에는 객체를 만들 수 없습니다. 하위 클래스를 골라 주세요.");
+            throw ApiException.conflict("추상 개체유형에는 객체를 만들 수 없습니다. 하위 개체유형을 골라 주세요.");
         }
         return create(Ids.next(), catalog, ciClass, request, trusted);
     }

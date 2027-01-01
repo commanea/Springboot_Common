@@ -68,10 +68,10 @@ record Widget(View view, CiClass target, ClassField group, ClassField sum, Class
      */
     static Widget of(ClassCatalog catalog, UnaryOperator<String> values) {
         CiClass target = catalog.find(values.apply("target"))
-                .orElseThrow(() -> ApiException.invalid("target", "클래스를 찾을 수 없습니다."));
+                .orElseThrow(() -> ApiException.invalid("target", "개체유형을 찾을 수 없습니다."));
         View view = View.valueOf(values.apply("view"));
         ClassField group = field(catalog, target, values, "groupField", GROUPABLE,
-                "한 줄 텍스트, 예/아니오, 공통 코드, 클래스 자료형의 단일 값 항목을 골라 주세요.");
+                "한 줄 텍스트, 예/아니오, 공통 코드, 개체유형 자료형의 단일 값 항목을 골라 주세요.");
         ClassField sum = field(catalog, target, values, "sumField", NUMBER, "숫자 자료형의 단일 값 항목을 골라 주세요.");
         ClassField watch = null;
         ClassField limit = null;

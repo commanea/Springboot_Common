@@ -74,7 +74,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
     try {
       const saved = await (current ? api.put<CiClass>(`/classes/${form.code}`, body) : api.post<CiClass>('/classes', body))
       await queryClient.invalidateQueries({ queryKey: keys.classes })
-      toast.success('클래스를 저장했습니다.')
+      toast.success('개체유형을 저장했습니다.')
       navigate(`/classes/${saved.definition.code}`, { replace: true })
     } catch (e) {
       setErrors(e instanceof ApiError ? e.fieldErrors : {})
@@ -92,8 +92,8 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
   return (
     <form onSubmit={submit}>
       <PageHeader
-        title={current ? `${definition?.name} 클래스` : '클래스 만들기'}
-        description={definition?.system ? '시스템 클래스입니다. 시스템 항목은 이름과 순서, 검색, 목록 표시, 제한만 바꿀 수 있습니다.' : undefined}
+        title={current ? `${definition?.name} 개체유형` : '개체유형 만들기'}
+        description={definition?.system ? '시스템 개체유형입니다. 시스템 항목은 이름과 순서, 검색, 목록 표시, 제한만 바꿀 수 있습니다.' : undefined}
       >
         {current && !definition?.system && can('schema', 'DELETE') && (
           <ConfirmDialog
@@ -102,15 +102,15 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
                 삭제
               </Button>
             }
-            title={`${definition?.name} 클래스를 삭제할까요?`}
-            description="객체나 하위 클래스가 있거나 다른 속성이 참조하면 삭제할 수 없습니다."
+            title={`${definition?.name} 개체유형을 삭제할까요?`}
+            description="객체나 하위 개체유형이 있거나 다른 속성이 참조하면 삭제할 수 없습니다."
             actionLabel="삭제"
             destructive
             onConfirm={async () => {
               await api.delete(`/classes/${form.code}?version=${definition?.version}`)
               navigate('/classes', { replace: true })
               await queryClient.invalidateQueries({ queryKey: keys.classes })
-              toast.success('클래스를 삭제했습니다.')
+              toast.success('개체유형을 삭제했습니다.')
             }}
           />
         )}
@@ -133,7 +133,7 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
             <FieldMessage>{errors.code}</FieldMessage>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="class-parent">상위 클래스</Label>
+            <Label htmlFor="class-parent">상위 개체유형</Label>
             <Select value={form.parentCode} onValueChange={changeParent} disabled={!!current}>
               <SelectTrigger id="class-parent">
                 <SelectValue />
@@ -181,12 +181,12 @@ function ClassEditor({ classes, current }: { classes: CiClass[]; current?: CiCla
           </div>
           <Label className="flex items-center gap-2 font-normal sm:col-span-2 lg:col-span-3">
             <Checkbox checked={form.abstractClass} onCheckedChange={(checked) => set('abstractClass', checked === true)} />
-            추상 클래스 (객체를 직접 만들지 않고 하위 클래스의 공통 항목만 정합니다)
+            추상 개체유형 (객체를 직접 만들지 않고 하위 개체유형의 공통 항목만 정합니다)
           </Label>
           <FieldMessage>{errors.abstractClass}</FieldMessage>
           <Label className="mt-3 flex items-center gap-2 font-normal">
             <Checkbox checked={form.readAudited} onCheckedChange={(checked) => set('readAudited', checked === true)} />
-            누가 조회했는지 감사 기록에 남깁니다. 하위 클래스에도 적용됩니다.
+            누가 조회했는지 감사 기록에 남깁니다. 하위 개체유형에도 적용됩니다.
           </Label>
         </section>
         <section>

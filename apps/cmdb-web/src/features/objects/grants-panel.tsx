@@ -48,8 +48,8 @@ function GrantsTable({ roleId, saved }: { roleId: string; saved: Grant[] }) {
   const [pending, setPending] = useState(false)
   const editable = can('security', 'UPDATE')
   const rows: Row[] = [
-    { resource: 'class:*', name: '모든 업무 클래스', description: '시스템 클래스는 조회만, 사용자, 역할, 게시판은 제외' },
-    { resource: 'schema', name: '데이터 모델', description: '속성과 클래스' },
+    { resource: 'class:*', name: '모든 업무 개체유형', description: '시스템 개체유형은 조회만, 사용자, 역할, 게시판은 제외' },
+    { resource: 'schema', name: '데이터 모델', description: '속성과 개체유형' },
     { resource: 'security', name: '보안', description: '사용자, 역할, 권한, 비밀번호 발급' },
     { resource: 'board', name: '게시판 관리', description: '게시판, 남의 글과 댓글, 공지' },
     { resource: 'audit', name: '감사 기록', description: '조회만', actions: ['READ'] },

@@ -20,7 +20,7 @@ export function DeletedPage() {
   if (classes.isPending) return <Loading />
   if (classes.isError) return <ErrorState error={classes.error} onRetry={classes.refetch} />
   const ciClass = classes.data.find((item) => item.definition.code === classCode)
-  if (!ciClass) return <EmptyState title="볼 수 없는 클래스입니다">클래스가 없거나 조회 권한이 없습니다.</EmptyState>
+  if (!ciClass) return <EmptyState title="볼 수 없는 개체유형입니다">개체유형이 없거나 조회 권한이 없습니다.</EmptyState>
   return <DeletedList classes={classes.data} ciClass={ciClass} />
 }
 
@@ -63,7 +63,7 @@ function DeletedList({ classes, ciClass: { definition } }: { classes: CiClass[];
             <TableHeader>
               <TableRow>
                 <TableHead>이름</TableHead>
-                <TableHead>클래스</TableHead>
+                <TableHead>개체유형</TableHead>
                 <TableHead>삭제한 때</TableHead>
                 <TableHead>삭제한 사람</TableHead>
                 <TableHead>

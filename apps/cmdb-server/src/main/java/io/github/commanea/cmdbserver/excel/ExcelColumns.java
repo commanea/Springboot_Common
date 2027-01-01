@@ -13,7 +13,9 @@ final class ExcelColumns {
     /** 수정 횟수. */
     static final String VERSION = "버전";
     /** 클래스 이름. */
-    static final String CLASS = "클래스";
+    static final String CLASS = "개체유형";
+    /** 이름을 바꾸기 전에 내보낸 파일의 제목. 가져올 때만 {@link #CLASS}로 읽는다. */
+    static final String OLD_CLASS = "클래스";
 
     private static final List<String> RESERVED = List.of(ID, VERSION, CLASS);
 

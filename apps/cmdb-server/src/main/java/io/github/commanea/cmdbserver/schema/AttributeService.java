@@ -152,7 +152,7 @@ public class AttributeService {
             throw ApiException.conflict("시스템 속성은 삭제할 수 없습니다.");
         }
         if (attributeMapper.countUses(id) > 0) {
-            throw ApiException.conflict("클래스에서 사용 중인 속성은 삭제할 수 없습니다.");
+            throw ApiException.conflict("개체유형에서 사용 중인 속성은 삭제할 수 없습니다.");
         }
         if (attributeMapper.delete(id, version) == 0) {
             throw new ApiException(ErrorCode.VERSION_CONFLICT);
@@ -202,7 +202,7 @@ public class AttributeService {
             return null;
         }
         return catalogLoader.load().find(request.refClassCode()).map(CiClass::id)
-                .orElseThrow(() -> ApiException.invalid("refClassCode", "참조할 클래스를 선택해 주세요."));
+                .orElseThrow(() -> ApiException.invalid("refClassCode", "참조할 개체유형을 선택해 주세요."));
     }
 
     private static String codeGroup(AttributeRequest request) {

@@ -45,7 +45,7 @@ class ObjectValidator {
         List<FieldError> errors = new ArrayList<>();
         for (String code : request.keySet()) {
             if (fields.stream().noneMatch(field -> field.code().equals(code))) {
-                errors.add(new FieldError(code, "클래스에 없는 항목입니다."));
+                errors.add(new FieldError(code, "개체유형에 없는 항목입니다."));
             }
         }
         Map<String, List<StoredValue>> result = new LinkedHashMap<>();

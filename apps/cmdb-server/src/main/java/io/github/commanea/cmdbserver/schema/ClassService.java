@@ -128,7 +128,7 @@ public class ClassService {
         requireSame("parentCode", parent == null ? null : parent.code(), blankToNull(request.parentCode()));
         CiClass changed = toClass(current.id(), request, current.parentId(), current.system());
         if (changed.abstractClass() && !current.abstractClass() && classMapper.countObjects(current.id()) > 0) {
-            throw ApiException.invalid("abstractClass", "객체가 있는 클래스는 추상 클래스로 바꿀 수 없습니다.");
+            throw ApiException.invalid("abstractClass", "객체가 있는 개체유형은 추상 개체유형으로 바꿀 수 없습니다.");
         }
         // 버전을 먼저 올려 같은 클래스를 동시에 고치는 요청을 막는다.
         if (classMapper.update(changed, currentUserProvider.require().id()) == 0) {
@@ -153,16 +153,16 @@ public class ClassService {
         ClassCatalog catalog = catalogLoader.load();
         CiClass ciClass = catalog.require(code);
         if (ciClass.system()) {
-            throw ApiException.conflict("시스템 클래스는 삭제할 수 없습니다.");
+            throw ApiException.conflict("시스템 개체유형은 삭제할 수 없습니다.");
         }
         if (catalog.withDescendants(ciClass).size() > 1) {
-            throw ApiException.conflict("하위 클래스가 있어 삭제할 수 없습니다.");
+            throw ApiException.conflict("하위 개체유형이 있어 삭제할 수 없습니다.");
         }
         if (classMapper.countObjects(ciClass.id()) > 0) {
             throw ApiException.conflict("객체가 있어 삭제할 수 없습니다.");
         }
         if (classMapper.countReferencingAttributes(ciClass.id()) > 0) {
-            throw ApiException.conflict("이 클래스를 참조하는 속성이 있어 삭제할 수 없습니다.");
+            throw ApiException.conflict("이 개체유형을 참조하는 속성이 있어 삭제할 수 없습니다.");
         }
         catalog.fields(ciClass).stream().filter(field -> field.classId().equals(ciClass.id()))
                 .forEach(field -> grantMapper.deleteByResource(Resources.ofField(field.id())));
@@ -202,9 +202,9 @@ public class ClassService {
             return null;
         }
         CiClass parent = catalog.find(parentCode)
-                .orElseThrow(() -> ApiException.invalid("parentCode", "상위 클래스를 찾을 수 없습니다."));
+                .orElseThrow(() -> ApiException.invalid("parentCode", "상위 개체유형을 찾을 수 없습니다."));
         if (parent.system()) {
-            throw ApiException.invalid("parentCode", "시스템 클래스는 상속할 수 없습니다.");
+            throw ApiException.invalid("parentCode", "시스템 개체유형은 상속할 수 없습니다.");
         }
         return parent;
     }
@@ -247,7 +247,7 @@ public class ClassService {
                 attribute.minValue(), attribute.maxValue(), attribute.pattern());
         checkRules(field, path(index));
         if (field.restricted() && owner.system() && !owner.code().equals(USER)) {
-            throw ApiException.invalid(path(index), "시스템 클래스에서는 사용자의 항목만 제한할 수 있습니다.");
+            throw ApiException.invalid(path(index), "시스템 개체유형에서는 사용자의 항목만 제한할 수 있습니다.");
         }
         if (current != null) {
             checkChange(current, field, path(index));
@@ -312,7 +312,7 @@ public class ClassService {
                 .findFirst()
                 .ifPresent(field -> {
                     throw ApiException.invalid("fields",
-                            "하위 클래스 " + field.classCode() + "에 같은 코드가 있습니다: " + field.code());
+                            "하위 개체유형 " + field.classCode() + "에 같은 코드가 있습니다: " + field.code());
                 });
     }
 
@@ -356,7 +356,7 @@ public class ClassService {
 
     private static void requireSame(String field, Object current, Object changed) {
         if (!Objects.equals(current, changed)) {
-            throw ApiException.invalid(field, "만든 뒤에는 코드, 속성, 상위 클래스를 바꿀 수 없습니다.");
+            throw ApiException.invalid(field, "만든 뒤에는 코드, 속성, 상위 개체유형을 바꿀 수 없습니다.");
         }
     }
 }
